@@ -1,0 +1,5 @@
+:root{color-scheme:dark;--bg:#0f1113;--pn:#16191c;--ln:#2a2f34;--ink:#ebe7df;--mu:#9aa1a8;--em:#ff5a1f;--am:#f5a623;--ok:#c5ced6;--rp:#8fb8a4;--ye:#f2c230}
+*{box-sizing:border-box;min-width:0}
+html,body,#root{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+.titulo{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
