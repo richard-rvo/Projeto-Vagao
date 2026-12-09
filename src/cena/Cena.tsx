@@ -11,8 +11,8 @@ export function Cena() {
       dpr={[1, 2]}
       onPointerMissed={e => { if (e.type === 'click' && useApp.getState().nav.nivel === 'secao') useApp.getState().selecionar(null) }}>
       <fog attach="fog" args={['#0f1113', 34, 80]} />
-      <hemisphereLight args={['#c9d3dc', '#2a2420', 2.6]} />
-      <directionalLight position={[12, 16, 9]} intensity={4.5} color="#ffd6a8" castShadow
+      <hemisphereLight args={['#dde5ee', '#3a3029', 2.8]} />
+      <directionalLight position={[12, 16, 9]} intensity={5} color="#fff0dc" castShadow
         shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14}
         shadow-camera-top={14} shadow-camera-bottom={-14} />
       <directionalLight position={[-10, 6, -12]} intensity={1.2} color="#8fb2d6" />

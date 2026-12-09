@@ -10,6 +10,26 @@ import { emTransicao, useCamera } from './useCamera'
 
 const semRaycast = () => null
 
+const LADRILHO = 2.4 // metros de aço por repetição da textura de desgaste
+const caixas = new Map<string, THREE.BufferGeometry>()
+/** Caixa com UV em metros (a textura não estica nas peças compridas). */
+function caixaMetrica([x, y, z]: [number, number, number]): THREE.BufferGeometry {
+  const k = `${x}|${y}|${z}`
+  let g = caixas.get(k)
+  if (!g) {
+    g = new THREE.BoxGeometry(x, y, z)
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute
+    // ordem das faces: +x, −x, +y, −y, +z, −z (4 vértices cada) → (u, v) = (dimensão, dimensão)
+    const dims: [number, number][] = [[z, y], [z, y], [x, z], [x, z], [x, y], [x, y]]
+    for (let i = 0; i < uv.count; i++) {
+      const [du, dv] = dims[Math.floor(i / 4)]
+      uv.setXY(i, (uv.getX(i) * du) / LADRILHO + x * 0.37, (uv.getY(i) * dv) / LADRILHO + z * 0.23)
+    }
+    caixas.set(k, g)
+  }
+  return g
+}
+
 const prismas = new Map<string, THREE.BufferGeometry>()
 /** Perfil [z, y] extrudado ao longo de x (espessura centrada em pos.x). */
 function geometriaPrisma(p: PecaEstrutura): THREE.BufferGeometry {
@@ -17,6 +37,8 @@ function geometriaPrisma(p: PecaEstrutura): THREE.BufferGeometry {
   if (!g) {
     const forma = new THREE.Shape(p.perfil!.map(([z, y]) => new THREE.Vector2(z, y)))
     g = new THREE.ExtrudeGeometry(forma, { depth: p.tamanho[0], bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 })
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute // ExtrudeGeometry: UV já em metros
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / LADRILHO, uv.getY(i) / LADRILHO)
     g.translate(0, 0, -p.tamanho[0] / 2)
     g.rotateY(-Math.PI / 2) // (z_shape, y, extrusão) → (z do carro, y, x do carro)
     prismas.set(p.id, g)
@@ -31,7 +53,7 @@ export function Estrutura() {
     <group name="estrutura">
       {ESTRUTURA.map(p => (
         <mesh key={p.id} position={p.pos} rotation={p.rot} castShadow receiveShadow raycast={raycast} userData={{ estrutura: true, junto: p.junto }}>
-          {p.tipo === 'caixa' ? <boxGeometry args={p.tamanho} />
+          {p.tipo === 'caixa' ? <primitive object={caixaMetrica(p.tamanho)} attach="geometry" />
             : p.tipo === 'prisma' ? <primitive object={geometriaPrisma(p)} attach="geometry" />
             : <cylinderGeometry args={[p.tamanho[0], p.tamanho[2], p.tamanho[1], 28]} />}
           <meshStandardMaterial color={p.cor} map={texturaGasta()} roughness={0.75} metalness={0.3} transparent />

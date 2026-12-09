@@ -56,16 +56,5 @@ function gerar(forca: number, semente: number): THREE.CanvasTexture {
 }
 
 let gasto: THREE.CanvasTexture | null = null
-let novo: THREE.CanvasTexture | null = null
-/** Aço velho, enferrujado (chapas pendentes e estrutura). */
-export const texturaGasta = () => (gasto ??= gerar(0.6, 7))
-/** Aço novo: quase liso, só um leve granulado. */
-export const texturaNova = () => (novo ??= gerar(0.3, 11))
-
-/** Janela da textura usada por uma chapa (variação por chapa sem multiplicar materiais). */
-export function janelaUV(id: string): [number, number] {
-  let h = 2166136261
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
-  const r = aleatorio(h)
-  return [r(), r()]
-}
+/** Aço velho da estrutura (paredes externas, bordas, chassi). */
+export const texturaGasta = () => (gasto ??= gerar(0.4, 7))

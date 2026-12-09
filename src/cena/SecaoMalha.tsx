@@ -4,7 +4,6 @@ import { SECAO_DE, useApp } from '../app/store'
 import { registro } from '../dominio/estado'
 import type { Secao } from '../dominio/tipos'
 import { criarMateriais, todos } from './materiais'
-import { janelaUV } from './texturas'
 import { layoutSecao, limites, type CelulaLayout } from '../dados/layout'
 
 export const JUNTA = 0.035
@@ -43,24 +42,6 @@ function Fixacoes({ celulas }: { celulas: CelulaLayout[] }) {
     im.instanceMatrix.needsUpdate = true
   }, [celulas])
   return <instancedMesh ref={ref} args={[PARAFUSO, MAT_PARAFUSO, MAX_PARAFUSOS]} raycast={semRaycast} />
-}
-
-const ESCALA_UV = 0.28 // cada chapa usa uma janela de ~28% da textura
-const porChapa = new Map<string, THREE.BufferGeometry>()
-/** Geometria da chapa com UV deslocado: cada chapa mostra um trecho diferente do desgaste. */
-function geometriaChapa(c: CelulaLayout): THREE.BufferGeometry {
-  let g = porChapa.get(c.id)
-  if (!g) {
-    g = geometria(c).clone()
-    const [u0, v0] = janelaUV(c.id)
-    const uv = g.getAttribute('uv') as THREE.BufferAttribute
-    // ExtrudeGeometry usa UV em metros; a caixa, 0..1 — normalizar pela maior dimensão
-    const k = c.contorno ? ESCALA_UV / Math.max(c.larg, c.alt) : ESCALA_UV
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * k, v0 + uv.getY(i) * k)
-    uv.needsUpdate = true
-    porChapa.set(c.id, g)
-  }
-  return g
 }
 
 const geos = new Map<string, THREE.BufferGeometry>()
@@ -121,7 +102,7 @@ export function SecaoMalha({ secao }: { secao: Secao }) {
         const st = registro(estado, c.id).status
         const destaque = secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
         return (
-          <mesh key={c.id} name={c.id} position={c.pos} geometry={geometriaChapa(c)}
+          <mesh key={c.id} name={c.id} position={c.pos} geometry={geometria(c)}
             material={destaque ? mats[st].destaque : mats[st].normal}
             castShadow receiveShadow raycast={raycast} userData={{ chapaId: c.id, secaoId: secao.id }} />
         )
