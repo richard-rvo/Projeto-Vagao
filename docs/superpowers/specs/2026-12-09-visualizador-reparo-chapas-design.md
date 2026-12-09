@@ -40,8 +40,8 @@ física recebe um ID próprio pela sua posição numa matriz.
 | Galeria 03 | Superior: P853 ×1, P851 ×11 · Inferior: P841 ×1, P840 ×11 | 24 | troca |
 | Lado esquerdo | P857 ×2, P816 ×12, P817 ×5, P818 ×1, P821 ×5, P823 ×6, P828 ×1 | 32 | troca |
 | Lado direito | P857 ×2, P816 ×12, P819 ×5, P820 ×1, P822 ×5, P823 ×6, P829 ×1 | 32 | troca |
-| Piso inclinado | 826 ×120, 827 ×28, 808 ×16, 810 ×16, 809 ×4, 811 ×4 + borda superior 814 ×16, 815 ×2 | ~206 | **reparo** |
-| **Total** | | **~377** | |
+| Piso inclinado | 826 ×128, 827 ×28, 808 ×16, 810 ×16, 809 ×4, 811 ×4 + borda superior 814 ×16, 815 ×2 | 214 | **reparo** |
+| **Total** | | **385** | |
 
 - **Frente do carro** = 3 módulos; cada módulo tem a **Galeria** em cima (fileiras
   Superior e Inferior) e a **Comporta** embaixo.
@@ -49,7 +49,7 @@ física recebe um ID próprio pela sua posição numa matriz.
 - **Piso inclinado**: todas as chapas recebem reparo — troca das fixações que ficam
   abaixo dele, nas vigas. No app, cada chapa do piso é marcada inteira como
   "reparada". A fileira da borda superior do piso (814/815, encostada na parede
-  longa) entra no reparo do piso (confirmado pelo usuário). A quantidade (~206) vem da contagem de rótulos do desenho; não há
+  longa) entra no reparo do piso (confirmado pelo usuário). A quantidade (214, revisão 2) vem da contagem de rótulos do desenho; não há
   lista oficial do piso — **conferir** quando a tabela do piso for montada.
 - **Fora do acompanhamento** (aparecem no 3D como estrutura, sem clique, sem contar
   no progresso): parede longa (806, 804, 805, 807, 802), divisores do piso e peças
@@ -189,5 +189,30 @@ Vite + React + TypeScript, `three`, `@react-three/fiber`, `@react-three/drei`,
 
 ## 11. Em aberto
 
-- Contagem exata do piso (~206, do desenho) — conferir com o usuário ao montar a
-  matriz do piso.
+- Contagem do piso revisada para 214 (revisão 2, seção 12).
+
+## 12. Revisão 2 (2026-12-09) — geometria corrigida pelas fotos e pelo desenho
+
+Pedido do usuário, com fotos reais e recortes do desenho: "as chapas são só dessa
+lateral inclinada, quero mostrar só elas, o resto seria estrutural"; o divisor deve
+ser como o real; "faltou essas chapas" (buraco na última fileira do piso).
+
+- **Lados**: cada ponta é a parede **acima da rampa**, cortada na diagonal. Lida do
+  desenho: 12 colunas na largura do carro; no topo, a tampa P857 ×2 (6 colunas cada).
+  Abaixo, em cada coluna, uma pilha de chapas retas (P816 = 1 faixa, P823 = ½ faixa)
+  e, por último, a chapa de corte, que vai até a rampa. A pilha cresce ½ faixa a cada
+  2 colunas, da traseira (alta) para a frente (baixa): [—], [823], [816], [816, 823],
+  [816, 816], [816, 816, 823]. As chapas de corte alternam (817/821 à esq.,
+  819/822 à dir.); nos cantos ficam 828/829 (traseira) e 818/820 (frente). Bate com a
+  lista oficial (32 por lado). Abaixo da rampa: parede estrutural, sem marcação.
+- **Rampa** mais íngreme, coerente com o corte das pontas: a rampa desce 3 faixas de
+  um lado ao outro (alto ≈ 2,3 m atrás, baixo ≈ 0,35 m na frente).
+- **Piso**: as 4 fileiras do meio são completas (40 chapas cada; os rótulos que
+  faltavam no desenho estavam escondidos atrás dos divisores). A última fileira tem
+  vão só sob a sapata de cada divisor (2 colunas, peça 856, estrutural):
+  809 ×2, 827 ×10, —, —, 827 ×4, 811 ×4, 827 ×4, —, —, 827 ×10, 809 ×2. Piso = 214.
+- **Divisores** (estrutura): no limite das colunas 13|14 e 27|28 do piso; corpo em
+  cunha encostado na frente (face 801 + laterais triangulares subindo a rampa) e
+  sapata 856 sobre a última fileira, como na foto.
+- IDs dos Lados mudam (nova grade); dados salvos de IDs que deixaram de existir são
+  descartados com cópia em `:antes-limpeza` (comportamento já existente).

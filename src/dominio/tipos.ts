@@ -20,6 +20,13 @@ export interface Secao {
   /** posição/rotação da seção no sistema do carro */
   transform: { pos: Vec3; rot: Vec3 }
   sub: SubSecao[]
+  /**
+   * Parede cortada por uma linha (ex.: pontas do carro, cortadas pela rampa). Linhas iniciais
+   * com menos colunas são faixas de largura total; nas demais, cada coluna empilha suas chapas
+   * (altura por modelo) e a última de cada coluna vai até a linha de corte.
+   * `corte` = y local da linha em x = 0 e em x = largura da seção.
+   */
+  parede?: { alturas: Record<string, number>; corte: [number, number] }
 }
 
 export interface Chapa {

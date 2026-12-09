@@ -4,37 +4,19 @@ import { SECAO_DE, useApp } from '../app/store'
 import { registro } from '../dominio/estado'
 import type { Secao } from '../dominio/tipos'
 import { criarMateriais, todos } from './materiais'
-import { idChapa } from '../dominio/chapas'
+import { janelaUV } from './texturas'
+import { layoutSecao, limites, type CelulaLayout } from '../dados/layout'
 
 export const JUNTA = 0.035
 export const ESPESSURA = 0.05
 
-export interface CelulaLayout { id: string; modelo: string; pos: [number, number, number]; larg: number; alt: number }
-
-/** Posição local (canto superior esquerdo = origem, linhas descendo em -y) de cada chapa da seção. */
-export function layoutSecao(s: Secao): CelulaLayout[] {
-  const maxCols = Math.max(...s.sub.flatMap(sb => sb.matriz.map(l => l.length)))
-  const largura = s.celula.larg * maxCols
-  const out: CelulaLayout[] = []
-  for (const sb of s.sub) {
-    const [ox, oy, oz] = sb.offset ?? [0, 0, 0]
-    sb.matriz.forEach((linha, l) => {
-      const larg = largura / linha.length
-      linha.forEach((modelo, c) => {
-        if (!modelo) return
-        out.push({ id: idChapa(s.id, sb.id, l + 1, c + 1), modelo, larg, alt: s.celula.alt,
-          pos: [ox + (c + 0.5) * larg, oy - (l + 0.5) * s.celula.alt, oz] })
-      })
-    })
-  }
-  return out
-}
+export type { CelulaLayout }
+export { layoutSecao }
 
 /** Centro da seção no sistema local. */
 export function centroLocal(s: Secao): THREE.Vector3 {
-  const maxCols = Math.max(...s.sub.flatMap(sb => sb.matriz.map(l => l.length)))
-  const linhas = s.sub.reduce((n, sb) => n + sb.matriz.length, 0)
-  return new THREE.Vector3((s.celula.larg * maxCols) / 2, -(s.celula.alt * linhas) / 2, 0)
+  const b = limites(s)
+  return new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0)
 }
 
 const semRaycast = () => null
@@ -63,12 +45,60 @@ function Fixacoes({ celulas }: { celulas: CelulaLayout[] }) {
   return <instancedMesh ref={ref} args={[PARAFUSO, MAT_PARAFUSO, MAX_PARAFUSOS]} raycast={semRaycast} />
 }
 
-const geos = new Map<string, THREE.BoxGeometry>()
-function geometria(larg: number, alt: number): THREE.BoxGeometry {
-  const k = `${larg.toFixed(4)}x${alt.toFixed(4)}`
-  let g = geos.get(k)
-  if (!g) { g = new THREE.BoxGeometry(larg - JUNTA, alt - JUNTA, ESPESSURA); geos.set(k, g) }
+const ESCALA_UV = 0.28 // cada chapa usa uma janela de ~28% da textura
+const porChapa = new Map<string, THREE.BufferGeometry>()
+/** Geometria da chapa com UV deslocado: cada chapa mostra um trecho diferente do desgaste. */
+function geometriaChapa(c: CelulaLayout): THREE.BufferGeometry {
+  let g = porChapa.get(c.id)
+  if (!g) {
+    g = geometria(c).clone()
+    const [u0, v0] = janelaUV(c.id)
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute
+    // ExtrudeGeometry usa UV em metros; a caixa, 0..1 — normalizar pela maior dimensão
+    const k = c.contorno ? ESCALA_UV / Math.max(c.larg, c.alt) : ESCALA_UV
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * k, v0 + uv.getY(i) * k)
+    uv.needsUpdate = true
+    porChapa.set(c.id, g)
+  }
   return g
+}
+
+const geos = new Map<string, THREE.BufferGeometry>()
+function geometria(c: CelulaLayout): THREE.BufferGeometry {
+  const k = c.contorno ? c.contorno.map(p => p.map(n => n.toFixed(4)).join(',')).join(';') : `${c.larg.toFixed(4)}x${c.alt.toFixed(4)}`
+  let g = geos.get(k)
+  if (!g) {
+    g = c.contorno ? chapaRecortada(c.contorno) : new THREE.BoxGeometry(c.larg - JUNTA, c.alt - JUNTA, ESPESSURA)
+    geos.set(k, g)
+  }
+  return g
+}
+
+/** Chapa com contorno qualquer (convexo), recuada meia junta e com a espessura das outras. */
+function chapaRecortada(contorno: [number, number][]): THREE.BufferGeometry {
+  const cx = contorno.reduce((s, p) => s + p[0], 0) / contorno.length
+  const cy = contorno.reduce((s, p) => s + p[1], 0) / contorno.length
+  const recuo = JUNTA / 2
+  const pts = contorno.map(([x, y], i) => {
+    // desloca cada vértice para dentro pela bissetriz das arestas vizinhas
+    const [px, py] = contorno[(i + contorno.length - 1) % contorno.length]
+    const [nx, ny] = contorno[(i + 1) % contorno.length]
+    const n1 = normalInterna(px, py, x, y, cx, cy)
+    const n2 = normalInterna(x, y, nx, ny, cx, cy)
+    const bx = n1[0] + n2[0], by = n1[1] + n2[1]
+    const cos = (bx * n1[0] + by * n1[1]) / Math.hypot(bx, by)
+    const k = recuo / Math.max(cos, 0.3) / Math.hypot(bx, by)
+    return new THREE.Vector2(x + bx * k, y + by * k)
+  })
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: ESPESSURA, bevelEnabled: false })
+  g.translate(0, 0, -ESPESSURA / 2)
+  return g
+}
+function normalInterna(ax: number, ay: number, bx: number, by: number, cx: number, cy: number): [number, number] {
+  const dx = bx - ax, dy = by - ay, n = Math.hypot(dx, dy)
+  let nx = -dy / n, ny = dx / n
+  if ((cx - ax) * nx + (cy - ay) * ny < 0) { nx = -nx; ny = -ny }
+  return [nx, ny]
 }
 
 export function SecaoMalha({ secao }: { secao: Secao }) {
@@ -91,7 +121,7 @@ export function SecaoMalha({ secao }: { secao: Secao }) {
         const st = registro(estado, c.id).status
         const destaque = secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
         return (
-          <mesh key={c.id} name={c.id} position={c.pos} geometry={geometria(c.larg, c.alt)}
+          <mesh key={c.id} name={c.id} position={c.pos} geometry={geometriaChapa(c)}
             material={destaque ? mats[st].destaque : mats[st].normal}
             castShadow receiveShadow raycast={raycast} userData={{ chapaId: c.id, secaoId: secao.id }} />
         )

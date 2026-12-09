@@ -1,12 +1,12 @@
 import type { Secao, SubSecao } from '../dominio/tipos'
-import { CARRO } from './estrutura'
+import { CARRO, PISO_INCLINACAO, yRampa } from './estrutura'
 
 /*
  * Matrizes das 9 seções acompanhadas. Origem de cada matriz: canto superior esquerdo,
  * como no desenho. Quantidades conferidas com docs/referencias/lista-chapas.csv
  * (teste em secoes.test.ts); arranjo lido dos rótulos do PDF
- * (scripts/rotulos-por-regiao.mjs). Lados: arranjo aproximado (o desenho explodido
- * não permite ler a grade exata das pontas).
+ * (scripts/rotulos-por-regiao.mjs). Lados: grade lida do recorte das pontas no desenho
+ * (ver spec, seção 12).
  *
  * Sistema local da seção: x = ao longo das colunas, y = para cima (linhas descem em -y),
  * z = normal para fora. `transform` posiciona o canto superior esquerdo no sistema do
@@ -54,46 +54,59 @@ const galerias: Secao[] = GALERIAS.map(([sup, inf], i) => ({
   sub: [sub('SUP', 'Superior', [sup]), sub('INF', 'Inferior', [inf], [0, -ALT_GAL, 0])],
 }))
 
-// Pontas: 4 × 8. a = 817|819, b = 821|822, c = 818|820, d = 828|829
-const lado = (a: number, b: number, c: number, d: number): (string | null)[][] => [
-  linha(R(857, 1), R(823, 6), R(857, 1)),
-  linha(R(a, 1), R(816, 6), R(d, 1)),
-  linha(R(b, 1), R(816, 6), R(c, 1)),
-  linha(R(a, 1), R(b, 1), R(a, 1), R(b, 1), R(a, 1), R(b, 1), R(a, 1), R(b, 1)),
-]
-const ALT_LADO = H - 0.3
-const lados: Secao[] = [
-  { id: 'LADO-ESQ', nome: 'Lado esquerdo', grupo: 'lados', acao: 'troca',
-    celula: { larg: W / 8, alt: ALT_LADO / 4 },
-    transform: { pos: [-L / 2, H, -W / 2], rot: [0, -Math.PI / 2, 0] },
-    sub: [sub(null, 'Lado esquerdo', lado(817, 821, 818, 828))] },
-  { id: 'LADO-DIR', nome: 'Lado direito', grupo: 'lados', acao: 'troca',
-    celula: { larg: W / 8, alt: ALT_LADO / 4 },
-    transform: { pos: [L / 2, H, W / 2], rot: [0, Math.PI / 2, 0] },
-    sub: [sub(null, 'Lado direito', lado(819, 822, 820, 829))] },
-]
-
-// Piso: borda superior 814/815 + 4 fileiras de 40 (vãos dos divisores em C11 e C30)
-// + fileira de baixo (vão central da peça 856, não acompanhada).
-const fileiraPiso = (): (string | null)[] => {
-  const f = linha(R(808, 2), R(826, 16), R(810, 4), R(826, 16), R(808, 2))
-  f[10] = null
-  f[29] = null
-  return f
-}
-export const PISO_INCLINACAO = { yAlto: 1.45, zAlto: -W / 2 + 0.05, yBaixo: 0.35, zBaixo: W / 2 - 0.1 }
+export { PISO_INCLINACAO, yRampa }
 const { yAlto, zAlto, yBaixo, zBaixo } = PISO_INCLINACAO
 const COMP_RAMPA = Math.hypot(yAlto - yBaixo, zBaixo - zAlto)
 const ANG_PISO = -Math.atan2(zBaixo - zAlto, yAlto - yBaixo) // gira o "para cima" local para a rampa
 
+/*
+ * Pontas (lido do desenho): parede acima da rampa, 12 colunas. Tampa P857 ×2 no topo; em
+ * cada coluna, pilha de chapas retas (816 = 1 faixa, 823 = ½ faixa) e a chapa de corte até a
+ * rampa. A pilha cresce ½ faixa a cada 2 colunas, da traseira para a frente, e a rampa desce
+ * ¼ de faixa por coluna — por isso as chapas de corte têm só 2 formatos, que se alternam.
+ * a = 817|819, b = 821|822 (corte), tras = 828|829, frente = 818|820 (cantos).
+ */
+const TAMPA = 0.08
+const FAIXA = (yAlto - yBaixo) / 3
+const pilhasLado = (a: number, b: number, tras: number, frente: number): number[][] => [
+  [tras], [a], [823, b], [823, a], [816, b], [816, a],
+  [816, 823, b], [816, 823, a], [816, 816, b], [816, 816, a], [816, 816, 823, b], [816, 816, 823, frente],
+]
+const matrizLado = (pilhas: number[][]): (string | null)[][] => [
+  linha(R(857, 2)),
+  ...[0, 1, 2, 3].map(i => pilhas.map(p => (p[i] !== undefined ? `P${p[i]}` : null))),
+]
+const FOLGA = 0.03 // a chapa da ponta termina sobre a chapa do piso
+const corteLado = (zInicio: number, zFim: number): [number, number] => [yRampa(zInicio) + FOLGA - H, yRampa(zFim) + FOLGA - H]
+const ALTURAS_LADO = { P857: TAMPA, P816: FAIXA, P823: FAIXA / 2 }
+// Vistas de dentro do carro (normal para o centro). ESQ: x local vai da frente para trás.
+const lados: Secao[] = [
+  { id: 'LADO-ESQ', nome: 'Lado esquerdo', grupo: 'lados', acao: 'troca',
+    celula: { larg: W / 12, alt: FAIXA },
+    transform: { pos: [-L / 2, H, W / 2], rot: [0, Math.PI / 2, 0] },
+    parede: { alturas: ALTURAS_LADO, corte: corteLado(W / 2, -W / 2) },
+    sub: [sub(null, 'Lado esquerdo', matrizLado(pilhasLado(817, 821, 828, 818).reverse()))] },
+  { id: 'LADO-DIR', nome: 'Lado direito', grupo: 'lados', acao: 'troca',
+    celula: { larg: W / 12, alt: FAIXA },
+    transform: { pos: [L / 2, H, -W / 2], rot: [0, -Math.PI / 2, 0] },
+    parede: { alturas: ALTURAS_LADO, corte: corteLado(-W / 2, W / 2) },
+    sub: [sub(null, 'Lado direito', matrizLado(pilhasLado(819, 822, 829, 820)))] },
+]
+
+// Piso: borda superior 814/815 + 4 fileiras completas de 40 + fileira de baixo, com vão
+// de 2 colunas sob a sapata (856, estrutural) de cada divisor.
+export const COLUNAS_PISO = 40
+export const VAOS_DIVISOR = [12, 26] // 1ª coluna (0-based) de cada vão na última fileira
+const fileiraPiso = () => linha(R(808, 2), R(826, 16), R(810, 4), R(826, 16), R(808, 2))
+
 const piso: Secao = {
   id: 'PISO', nome: 'Piso inclinado', grupo: 'piso', acao: 'reparo',
-  celula: { larg: L / 40, alt: COMP_RAMPA / 6 },
+  celula: { larg: L / COLUNAS_PISO, alt: COMP_RAMPA / 6 },
   transform: { pos: [-L / 2, yAlto, zAlto], rot: [ANG_PISO, 0, 0] },
   sub: [sub(null, 'Piso inclinado', [
     linha(R(814, 8), R(815, 2), R(814, 8)),
     fileiraPiso(), fileiraPiso(), fileiraPiso(), fileiraPiso(),
-    linha(R(809, 2), R(827, 4), R(811, 4), R(827, 6), nulos(4), R(827, 18), R(809, 2)),
+    linha(R(809, 2), R(827, 10), nulos(2), R(827, 4), R(811, 4), R(827, 4), nulos(2), R(827, 10), R(809, 2)),
   ])],
 }
 

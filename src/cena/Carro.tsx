@@ -1,13 +1,28 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useApp } from '../app/store'
-import { ESTRUTURA } from '../dados/estrutura'
+import { ESTRUTURA, type PecaEstrutura } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
 import { Efeitos, ProjetarEtiquetas } from './Efeitos'
+import { texturaGasta } from './texturas'
 import { SecaoMalha } from './SecaoMalha'
 import { emTransicao, useCamera } from './useCamera'
 
 const semRaycast = () => null
+
+const prismas = new Map<string, THREE.BufferGeometry>()
+/** Perfil [z, y] extrudado ao longo de x (espessura centrada em pos.x). */
+function geometriaPrisma(p: PecaEstrutura): THREE.BufferGeometry {
+  let g = prismas.get(p.id)
+  if (!g) {
+    const forma = new THREE.Shape(p.perfil!.map(([z, y]) => new THREE.Vector2(z, y)))
+    g = new THREE.ExtrudeGeometry(forma, { depth: p.tamanho[0], bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 })
+    g.translate(0, 0, -p.tamanho[0] / 2)
+    g.rotateY(-Math.PI / 2) // (z_shape, y, extrusão) → (z do carro, y, x do carro)
+    prismas.set(p.id, g)
+  }
+  return g
+}
 
 export function Estrutura() {
   const nivel = useApp(s => s.nav.nivel)
@@ -15,11 +30,11 @@ export function Estrutura() {
   return (
     <group name="estrutura">
       {ESTRUTURA.map(p => (
-        <mesh key={p.id} position={p.pos} rotation={p.rot} castShadow receiveShadow raycast={raycast} userData={{ estrutura: true }}>
-          {p.tipo === 'caixa'
-            ? <boxGeometry args={p.tamanho} />
+        <mesh key={p.id} position={p.pos} rotation={p.rot} castShadow receiveShadow raycast={raycast} userData={{ estrutura: true, junto: p.junto }}>
+          {p.tipo === 'caixa' ? <boxGeometry args={p.tamanho} />
+            : p.tipo === 'prisma' ? <primitive object={geometriaPrisma(p)} attach="geometry" />
             : <cylinderGeometry args={[p.tamanho[0], p.tamanho[2], p.tamanho[1], 28]} />}
-          <meshStandardMaterial color={p.cor} roughness={0.7} metalness={0.35} transparent />
+          <meshStandardMaterial color={p.cor} map={texturaGasta()} roughness={0.75} metalness={0.3} transparent />
         </mesh>
       ))}
     </group>

@@ -1,25 +1,31 @@
 import * as THREE from 'three'
 import type { Acao, Status } from '../dominio/tipos'
+import { texturaGasta, texturaNova } from './texturas'
 
 export interface ParMaterial { normal: THREE.MeshStandardMaterial; destaque: THREE.MeshStandardMaterial }
 export type MateriaisSecao = Record<Status, ParMaterial>
 
-// Pendente: aço escuro com tom quente ESTÁTICO (sem pulso — decisão do usuário).
+// Pendente: aço velho enferrujado, como nas fotos; ESTÁTICO (sem pulso — decisão do usuário).
+// Concluída: aço novo, claro. A textura varia por chapa (janela de UV, ver SecaoMalha).
 const BASE: Record<Status, { cor: string; emissivo: string; intensidade: number; metal: number; rugos: number }> = {
-  pendente: { cor: '#6e5c52', emissivo: '#ff4a12', intensidade: 0.05, metal: 0.45, rugos: 0.6 },
+  pendente: { cor: '#8a6046', emissivo: '#ff4a12', intensidade: 0, metal: 0.12, rugos: 0.85 },
   'em-andamento': { cor: '#d9962f', emissivo: '#f5a623', intensidade: 0.3, metal: 0.3, rugos: 0.5 },
   concluida: { cor: '#c5ced6', emissivo: '#4d86b3', intensidade: 0, metal: 0.6, rugos: 0.32 },
 }
 export const COR_REPARADA = '#8fb8a4'
+/** Piso: ferrugem ocre, polida pelo coque (foto de cima do carro). */
+const PISO_GASTO = '#b07a45'
 
 function material(status: Status, acao: Acao, destaque: boolean): THREE.MeshStandardMaterial {
   const b = BASE[status]
   return new THREE.MeshStandardMaterial({
-    color: status === 'concluida' && acao === 'reparo' ? COR_REPARADA : b.cor,
+    color: status === 'concluida' && acao === 'reparo' ? COR_REPARADA
+      : status === 'pendente' && acao === 'reparo' ? PISO_GASTO : b.cor,
     emissive: b.emissivo,
     emissiveIntensity: b.intensidade + (destaque ? 0.5 : 0),
     metalness: b.metal,
     roughness: b.rugos,
+    map: status === 'pendente' ? texturaGasta() : texturaNova(),
     transparent: true,
   })
 }

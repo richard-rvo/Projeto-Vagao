@@ -9,6 +9,7 @@ import type { Secao } from '../dominio/tipos'
 import { todos, type MateriaisSecao } from './materiais'
 import { explodir } from './animacoes'
 import { centroLocal } from './SecaoMalha'
+import { limites } from '../dados/layout'
 
 export const reduzMovimento = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -26,9 +27,8 @@ const VISTAS = {
 }
 
 export function dimensoes(s: Secao) {
-  const cols = Math.max(...s.sub.flatMap(sb => sb.matriz.map(l => l.length)))
-  const linhas = s.sub.reduce((n, sb) => n + sb.matriz.length, 0)
-  return { larg: s.celula.larg * cols, alt: s.celula.alt * linhas }
+  const b = limites(s)
+  return { larg: b.x1 - b.x0, alt: b.y1 - b.y0 }
 }
 
 /** Centro e normal (para fora) da seção no sistema do carro. */
@@ -45,7 +45,10 @@ function vistaSecao(s: Secao, cam: THREE.PerspectiveCamera) {
   const { larg, alt } = dimensoes(s)
   const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
   const d = Math.max(alt / 2 / tf, larg / 2 / (tf * cam.aspect)) * 1.18 + 0.6
-  return { pos: centro.clone().addScaledVector(normal, d), alvo: centro }
+  const pos = centro.clone().addScaledVector(normal, d)
+  // pontas: olhar de cima, por dentro do carro, para a rampa não cobrir o corte das chapas
+  if (s.grupo === 'lados') pos.y += d * 0.55
+  return { pos, alvo: centro }
 }
 
 export function useCamera(nav: Nav) {
@@ -81,7 +84,7 @@ export function useCamera(nav: Nav) {
       if (mats) todos(mats).forEach(m => gsap.to(m, { opacity: !secao || o.name === secao.id ? 1 : 0.07, duration: dur(0.5), overwrite: true }))
       if (o.userData.estrutura) {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial
-        gsap.to(m, { opacity: secao ? 0.08 : 1, duration: dur(0.5), overwrite: true })
+        gsap.to(m, { opacity: !secao ? 1 : o.userData.junto === secao.id ? 0.55 : 0.08, duration: dur(0.5), overwrite: true })
       }
     })
 
