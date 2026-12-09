@@ -1,12 +1,10 @@
-import { estadoVazio } from './estado'
+import { dataValida, estadoVazio } from './estado'
 import type { EstadoSalvo, RegistroChapa } from './tipos'
 
 export const CHAVE = 'reparo-vagao:v1'
 
 const STATUS = new Set(['pendente', 'em-andamento', 'concluida'])
-const DATA = /^\d{4}-\d{2}-\d{2}$/
-
-type Validacao = { ok: true; estado: EstadoSalvo; desconhecidas: number } | { ok: false; erro: string }
+type Validacao = { ok: true; estado: EstadoSalvo; desconhecidas: number; datasInvalidas: number } | { ok: false; erro: string }
 
 function validar(bruto: unknown, ids: Set<string>): Validacao {
   if (!bruto || typeof bruto !== 'object') return { ok: false, erro: 'O arquivo não contém um backup válido.' }
@@ -16,21 +14,30 @@ function validar(bruto: unknown, ids: Set<string>): Validacao {
     return { ok: false, erro: 'O arquivo não contém um backup válido.' }
   const chapas: Record<string, RegistroChapa> = {}
   let desconhecidas = 0
+  let datasInvalidas = 0
   for (const [id, r] of Object.entries(o.chapas as Record<string, unknown>)) {
     const reg = r as Partial<RegistroChapa> | null
     if (!reg || typeof reg !== 'object' || !STATUS.has(reg.status as string))
       return { ok: false, erro: `Status inválido na chapa ${id}.` }
-    if (reg.data != null && (typeof reg.data !== 'string' || !DATA.test(reg.data)))
-      return { ok: false, erro: `Data inválida na chapa ${id}.` }
     if (!ids.has(id)) { desconhecidas++; continue }
-    chapas[id] = { status: reg.status!, data: reg.data ?? null, obs: typeof reg.obs === 'string' ? reg.obs : '' }
+    // Uma data ruim não pode derrubar o arquivo inteiro: descarta só a data.
+    let data: string | null = null
+    if (reg.data != null) {
+      if (typeof reg.data === 'string' && dataValida(reg.data)) data = reg.data
+      else datasInvalidas++
+    }
+    chapas[id] = { status: reg.status!, data, obs: typeof reg.obs === 'string' ? reg.obs : '' }
   }
-  const ultimoBackup = typeof o.ultimoBackup === 'string' && DATA.test(o.ultimoBackup) ? o.ultimoBackup : null
-  return { ok: true, estado: { versao: 1, carro: o.carro, chapas, ultimoBackup }, desconhecidas }
+  const ultimoBackup = typeof o.ultimoBackup === 'string' && dataValida(o.ultimoBackup) ? o.ultimoBackup : null
+  return { ok: true, estado: { versao: 1, carro: o.carro, chapas, ultimoBackup }, desconhecidas, datasInvalidas }
 }
 
-const avisoDesconhecidas = (n: number) =>
-  n === 1 ? '1 chapa desconhecida ignorada.' : `${n} chapas desconhecidas ignoradas.`
+function avisos(v: { desconhecidas: number; datasInvalidas: number }): string | undefined {
+  const partes: string[] = []
+  if (v.desconhecidas) partes.push(v.desconhecidas === 1 ? '1 chapa desconhecida ignorada.' : `${v.desconhecidas} chapas desconhecidas ignoradas.`)
+  if (v.datasInvalidas) partes.push(v.datasInvalidas === 1 ? '1 data inválida foi apagada.' : `${v.datasInvalidas} datas inválidas foram apagadas.`)
+  return partes.length ? partes.join(' ') : undefined
+}
 
 export function carregar(storage: Storage, ids: Set<string>): { estado: EstadoSalvo; aviso?: string } {
   let texto: string | null
@@ -50,7 +57,11 @@ export function carregar(storage: Storage, ids: Set<string>): { estado: EstadoSa
     try { storage.setItem(CHAVE + ':corrompido', texto) } catch { /* sem espaço: segue */ }
     return { estado: estadoVazio(), aviso: 'Os dados salvos estavam corrompidos. Uma cópia foi guardada; importe um backup para recuperar.' }
   }
-  return v.desconhecidas ? { estado: v.estado, aviso: avisoDesconhecidas(v.desconhecidas) } : { estado: v.estado }
+  if (v.desconhecidas) {
+    try { storage.setItem(CHAVE + ':antes-limpeza', texto) } catch { /* sem espaço: segue */ }
+  }
+  const aviso = avisos(v)
+  return aviso ? { estado: v.estado, aviso } : { estado: v.estado }
 }
 
 export function salvar(storage: Storage, e: EstadoSalvo): void {
@@ -72,7 +83,8 @@ export function importar(texto: string, ids: Set<string>):
   }
   const v = validar(bruto, ids)
   if (!v.ok) return v
-  return v.desconhecidas ? { ok: true, estado: v.estado, aviso: avisoDesconhecidas(v.desconhecidas) } : { ok: true, estado: v.estado }
+  const aviso = avisos(v)
+  return aviso ? { ok: true, estado: v.estado, aviso } : { ok: true, estado: v.estado }
 }
 
 export function diasDesdeBackup(e: EstadoSalvo, hoje: string): number | null {

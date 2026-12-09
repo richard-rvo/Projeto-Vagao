@@ -68,7 +68,7 @@ export function FichaChapa() {
         ))}
       </div>
       <label htmlFor="ficha-data">Data da conclusão
-        <input id="ficha-data" type="date" value={r.data ?? ''} disabled={r.status !== 'concluida'}
+        <input id="ficha-data" type="date" min="2020-01-01" max="2099-12-31" value={r.data ?? ''} disabled={r.status !== 'concluida'}
           onChange={e => e.target.value && definirData(id, e.target.value)} />
       </label>
       <label htmlFor="ficha-obs" className="col">Observação

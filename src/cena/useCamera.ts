@@ -7,11 +7,16 @@ import { SECOES } from '../dados/secoes'
 import type { Nav } from '../dominio/navegacao'
 import type { Secao } from '../dominio/tipos'
 import { todos, type MateriaisSecao } from './materiais'
+import { explodir } from './animacoes'
 import { centroLocal } from './SecaoMalha'
 
 export const reduzMovimento = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let transicao: gsap.core.Timeline | null = null
+let secaoAberta: string | null = null
+/** Seção atualmente aberta (chapas dela repousam em z = Z_ABERTA). */
+export const secaoAbertaAgora = () => secaoAberta
+export const Z_ABERTA = 0.1
 /** Cliques são ignorados enquanto a câmera se move (evita pular níveis com cliques repetidos). */
 export const emTransicao = () => transicao !== null
 
@@ -81,13 +86,14 @@ export function useCamera(nav: Nav) {
     })
 
     // separar as juntas da seção aberta; fechar a anterior
-    const explodir = (id: string, z: number, stagger: number) => {
+    const abrirFechar = (id: string, z: number, stagger: number) => {
       const g = scene.getObjectByName(id)
       if (!g) return
-      gsap.to(g.children.map(c => c.position), { z, duration: dur(0.45), ease: 'power2.out', stagger: reduz ? 0 : stagger, overwrite: 'auto' })
+      explodir(g.children.filter(c => c.userData.chapaId).map(c => c.position), z, dur(0.45), reduz ? 0 : stagger)
     }
-    if (aberta.current && aberta.current !== secao?.id) explodir(aberta.current, 0, 0)
-    if (secao && aberta.current !== secao.id) explodir(secao.id, 0.1, 0.004)
+    if (aberta.current && aberta.current !== secao?.id) abrirFechar(aberta.current, 0, 0)
+    if (secao && aberta.current !== secao.id) abrirFechar(secao.id, Z_ABERTA, 0.004)
     aberta.current = secao?.id ?? null
+    secaoAberta = aberta.current
   }, [nav, camera, controls, scene])
 }

@@ -80,3 +80,28 @@ describe('diasDesdeBackup', () => {
     expect(diasDesdeBackup(estadoVazio(), '2026-12-09')).toBeNull()
   })
 })
+
+describe('um registro ruim não derruba o resto', () => {
+  const comDataRuim = () => JSON.stringify({ ...estadoVazio(), chapas: {
+    A: { status: 'concluida', data: '20261-12-09', obs: '' },
+    B: { status: 'concluida', data: '2026-12-02', obs: '' },
+  } })
+  test('carregar mantém as outras chapas e limpa só a data inválida', () => {
+    localStorage.setItem(CHAVE, comDataRuim())
+    const r = carregar(localStorage, IDS)
+    expect(r.estado.chapas.B).toEqual({ status: 'concluida', data: '2026-12-02', obs: '' })
+    expect(r.estado.chapas.A).toEqual({ status: 'concluida', data: null, obs: '' })
+    expect(r.aviso).toContain('data inválida')
+  })
+  test('importar também repara a data inválida em vez de recusar o arquivo', () => {
+    const r = importar(comDataRuim(), IDS)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.estado.chapas.A.data).toBeNull()
+  })
+  test('ao descartar IDs desconhecidos no carregamento, guarda uma cópia do texto original', () => {
+    salvar(localStorage, definirStatus(definirStatus(estadoVazio(), 'A', 'concluida', '2026-12-01'), 'Z', 'concluida', '2026-12-01'))
+    const bruto = localStorage.getItem(CHAVE)
+    carregar(localStorage, IDS)
+    expect(localStorage.getItem(CHAVE + ':antes-limpeza')).toBe(bruto)
+  })
+})

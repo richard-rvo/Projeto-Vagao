@@ -54,3 +54,18 @@ describe('hojeISO', () => {
 test('estadoVazio usa o carro QC-01 por padrão', () => {
   expect(estadoVazio()).toEqual({ versao: 1, carro: 'QC-01', chapas: {}, ultimoBackup: null })
 })
+
+describe('datas inválidas (ano de 5 dígitos, mês/dia impossíveis)', () => {
+  test('dataValida aceita só datas reais AAAA-MM-DD', async () => {
+    const { dataValida } = await import('./estado')
+    expect(dataValida('2026-12-09')).toBe(true)
+    expect(dataValida('2028-02-29')).toBe(true)
+    expect(dataValida('20261-12-09')).toBe(false)
+    expect(dataValida('2026-13-45')).toBe(false)
+    expect(dataValida('2026-02-30')).toBe(false)
+  })
+  test('definirData ignora data inválida', () => {
+    const e = definirStatus(congelado(), 'A', 'concluida', '2026-12-01')
+    expect(definirData(e, 'A', '20261-12-09')).toBe(e)
+  })
+})

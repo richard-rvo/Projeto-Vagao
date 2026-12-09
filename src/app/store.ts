@@ -3,7 +3,7 @@ import { SECOES } from '../dados/secoes'
 import { listarChapas } from '../dominio/chapas'
 import * as est from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
-import { carregar, exportar as exportarEstado, importar as importarEstado, salvar } from '../dominio/persistencia'
+import { CHAVE, carregar, exportar as exportarEstado, importar as importarEstado, salvar } from '../dominio/persistencia'
 import type { Chapa, EstadoSalvo, Secao, Status } from '../dominio/tipos'
 
 export const CHAPAS: Chapa[] = listarChapas(SECOES)
@@ -85,3 +85,13 @@ useApp.subscribe((s, antes) => {
     useApp.setState({ aviso: 'Não foi possível salvar no navegador. Exporte um backup agora.' })
   }
 })
+
+// Outra aba salvou: recarrega daqui em vez de sobrescrever as marcações dela no próximo save.
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', e => {
+    if (e.key !== CHAVE) return
+    const st = storage()
+    if (!st) return
+    const r = carregar(st, IDS)
+    useApp.setState({ estado: r.estado, aviso: r.aviso ?? 'Os dados foram atualizados em outra aba; esta tela foi recarregada.' })
+  })

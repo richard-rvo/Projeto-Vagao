@@ -1,10 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import gsap from 'gsap'
 import { useEffect } from 'react'
 import { useApp } from '../app/store'
 import * as THREE from 'three'
 import { SECOES } from '../dados/secoes'
-import { quadroSecao, reduzMovimento } from './useCamera'
+import { assentar } from './animacoes'
+import { Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCamera'
 
 /** Ao concluir uma chapa, ela "assenta": sobe um pouco e volta com um pequeno quique. */
 export function Efeitos() {
@@ -15,8 +15,8 @@ export function Efeitos() {
       if (r.status !== 'concluida' || antes.estado.chapas[id]?.status === 'concluida') continue
       const m = scene.getObjectByName(id)
       if (!m) continue
-      gsap.fromTo(m.scale, { x: 1.08, y: 1.08 }, { x: 1, y: 1, duration: 0.5, ease: 'back.out(3)' })
-      gsap.fromTo(m.position, { z: m.position.z + 0.18 }, { z: m.position.z, duration: 0.5, ease: 'back.out(3)' })
+      const secaoId = m.userData.secaoId as string
+      assentar(m.position, m.scale, secaoAbertaAgora() === secaoId ? Z_ABERTA : 0, 0.5)
     }
   }), [scene])
   return null
