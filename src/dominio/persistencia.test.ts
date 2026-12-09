@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, test } from 'vitest'
+import { definirStatus, estadoVazio } from './estado'
+import { CHAVE, carregar, diasDesdeBackup, exportar, importar, salvar } from './persistencia'
+
+const IDS = new Set(['A', 'B', 'C'])
+
+beforeEach(() => localStorage.clear())
+
+describe('carregar / salvar', () => {
+  test('sem dados devolve estado vazio sem aviso', () => {
+    expect(carregar(localStorage, IDS)).toEqual({ estado: estadoVazio() })
+  })
+  test('salvar e carregar devolve o mesmo estado', () => {
+    const e = definirStatus(estadoVazio(), 'A', 'concluida', '2026-12-03')
+    salvar(localStorage, e)
+    expect(carregar(localStorage, IDS).estado).toEqual(e)
+  })
+  test('dados corrompidos: estado vazio, aviso e cópia do texto bruto', () => {
+    localStorage.setItem(CHAVE, '{quebrado')
+    const r = carregar(localStorage, IDS)
+    expect(r.estado).toEqual(estadoVazio())
+    expect(r.aviso).toBeTruthy()
+    expect(localStorage.getItem(CHAVE + ':corrompido')).toBe('{quebrado')
+  })
+  test('versão desconhecida é tratada como corrompida', () => {
+    const bruto = JSON.stringify({ ...estadoVazio(), versao: 2 })
+    localStorage.setItem(CHAVE, bruto)
+    const r = carregar(localStorage, IDS)
+    expect(r.estado).toEqual(estadoVazio())
+    expect(localStorage.getItem(CHAVE + ':corrompido')).toBe(bruto)
+  })
+  test('IDs que não existem mais são descartados com aviso', () => {
+    salvar(localStorage, definirStatus(definirStatus(estadoVazio(), 'A', 'concluida', '2026-12-01'), 'Z', 'concluida', '2026-12-01'))
+    const r = carregar(localStorage, IDS)
+    expect(Object.keys(r.estado.chapas)).toEqual(['A'])
+    expect(r.aviso).toContain('1 chapa')
+  })
+})
+
+describe('exportar / importar', () => {
+  test('exportar marca a data do backup', () => {
+    const r = exportar(estadoVazio(), '2026-12-09')
+    expect(r.estado.ultimoBackup).toBe('2026-12-09')
+    expect(JSON.parse(r.texto).ultimoBackup).toBe('2026-12-09')
+  })
+  test('importar o que foi exportado devolve o mesmo estado', () => {
+    const e = definirStatus(estadoVazio(), 'B', 'em-andamento', '2026-12-01')
+    const { texto, estado } = exportar(e, '2026-12-09')
+    expect(importar(texto, IDS)).toEqual({ ok: true, estado })
+  })
+  test('JSON quebrado é recusado', () => {
+    expect(importar('{oops', IDS).ok).toBe(false)
+  })
+  test('status desconhecido é recusado', () => {
+    const t = JSON.stringify({ ...estadoVazio(), chapas: { A: { status: 'feito', data: null, obs: '' } } })
+    expect(importar(t, IDS).ok).toBe(false)
+  })
+  test('versão diferente é recusada', () => {
+    expect(importar(JSON.stringify({ ...estadoVazio(), versao: 2 }), IDS).ok).toBe(false)
+  })
+  test('IDs desconhecidos são ignorados com aviso', () => {
+    const t = JSON.stringify({ ...estadoVazio(), chapas: {
+      A: { status: 'concluida', data: '2026-12-01', obs: '' },
+      B: { status: 'em-andamento', data: null, obs: '' },
+      Q: { status: 'concluida', data: '2026-12-01', obs: '' },
+    } })
+    const r = importar(t, IDS)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(Object.keys(r.estado.chapas).sort()).toEqual(['A', 'B'])
+    expect(r.aviso).toContain('1 chapa')
+  })
+})
+
+describe('diasDesdeBackup', () => {
+  test('conta dias desde o último backup', () => {
+    expect(diasDesdeBackup({ ...estadoVazio(), ultimoBackup: '2026-12-01' }, '2026-12-09')).toBe(8)
+  })
+  test('sem backup devolve null', () => {
+    expect(diasDesdeBackup(estadoVazio(), '2026-12-09')).toBeNull()
+  })
+})
