@@ -71,3 +71,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag b{font:700 15px "Barlow Condensed",sans-serif;margin-left:6px;color:var(--ye)}
 .tag.on{border-color:var(--ye)}
 @media(prefers-reduced-motion:reduce){.tag{transition:none}}
+.processo{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn.quente{border-color:#a8461c;background:linear-gradient(#3a1c10,#2a150c);color:#ffd2b0}
+.btn.quente:hover{border-color:var(--em)}
+.btn.agua{border-color:#2f6f9c;background:linear-gradient(#13293a,#0f1f2c);color:#cfe8ff}
+.btn.agua:hover{border-color:#5fb0e8}
+.andamento{display:grid;gap:6px;min-width:180px;background:#0f1113cc;border:1px solid var(--ln);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--mu)}
+.andamento .barra{height:6px;border-radius:3px;background:#262b30;overflow:hidden}
+.andamento .barra i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--em)}
+.andamento .barra.apagando i{background:#5fb0e8}
+@media(max-width:760px){.processo{margin-left:0}}

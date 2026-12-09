@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useApp } from '../app/store'
 import { Carro } from './Carro'
+import { Coque } from './coque/Coque'
 
 export function Cena() {
   return (
@@ -27,6 +28,7 @@ export function Cena() {
         </mesh>
       ))}
       <Carro />
+      <Coque />
       <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI * 0.49} minDistance={3} maxDistance={60} target={[0, 0.8, 0]} autoRotateSpeed={0.5} />
     </Canvas>
   )

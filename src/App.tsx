@@ -7,6 +7,7 @@ import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
 import { PainelLateral } from './ui/PainelLateral'
+import { Processo } from './ui/Processo'
 
 if (import.meta.env.DEV) (window as unknown as { useApp: typeof useApp }).useApp = useApp
 
@@ -43,6 +44,7 @@ function Topo() {
       <h1 className="titulo"><img className="marca" src="/favicon.svg" alt="" width={36} height={36} />Reparo do Vagão</h1>
       {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>← Voltar</button>}
       <div className="mig"><b>Carro de apagamento</b>{secao && <> › <b>{secao.nome}</b></>}</div>
+      <Processo />
     </div>
   )
 }
