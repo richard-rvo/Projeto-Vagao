@@ -1,0 +1,193 @@
+# Visualizador 3D — Reparo das chapas de desgaste do Carro de Apagamento
+
+Data: 2026-12-09 · Status: aprovado
+
+## 1. Intenção
+
+O usuário (responsável pelo reparo) vai trocar ou reparar **todas** as chapas de
+desgaste (wear panels) do desenho do carro de apagamento de coque (Quenching Car) da
+CSP — Companhia Siderúrgica do Pecém. Ele quer um app 3D para **acompanhar o
+progresso**: ver o carro inteiro, entrar numa seção, ver cada chapa e marcar as que
+já foram feitas, com visual e animações que deixem o andamento evidente de relance.
+
+Uso: **só ele**, no próprio computador (desktop, mouse). Não é ferramenta de equipe
+nem de campo.
+
+## 2. Referências (em `docs/referencias/`)
+
+- `CSP-1-AC-351-EM132-04932-wear-panel-GA.pdf` — desenho geral, vista explodida
+  (POSCO E&C / CSP, "Quenching Car – Wear Panel – General Drawing").
+- `lista-chapas.csv` — **lista oficial** do usuário: seção, posição, modelo, quantidade
+  (Comportas, Galerias, Lados). **Fonte da verdade** para quantidades; onde diverge
+  do desenho, vale a lista.
+- `rotulos-desenho.json` — todos os rótulos do PDF com posição (pt, origem inferior
+  esquerda, página 1191×842), gerado por `extrair_rotulos.py`. Usado para derivar o
+  arranjo (linhas/colunas) de cada seção.
+- `foto-carro-2025-04-26.png` — foto real do carro carregado (aparência).
+
+## 3. Escopo — o que é acompanhado
+
+O número no desenho (ex.: 826, P831) é o **modelo** da chapa e se repete; cada chapa
+física recebe um ID próprio pela sua posição numa matriz.
+
+| Seção (no app) | Composição | Qtd. | Ação |
+|---|---|---|---|
+| Comporta 01 | P832 ×1, P831 ×11 | 12 | troca |
+| Comporta 02 | P834 ×1, P835 ×1, P831 ×10 | 12 | troca |
+| Comporta 03 | P832 ×1, P831 ×11 | 12 | troca |
+| Galeria 01 | Superior: P852 ×1, P851 ×11 · Inferior: P841 ×1, P840 ×11 | 24 | troca |
+| Galeria 02 | Superior: P854 ×1, P851 ×10 · Inferior: P840 ×10, P841 ×2 | 23 | troca |
+| Galeria 03 | Superior: P853 ×1, P851 ×11 · Inferior: P841 ×1, P840 ×11 | 24 | troca |
+| Lado esquerdo | P857 ×2, P816 ×12, P817 ×5, P818 ×1, P821 ×5, P823 ×6, P828 ×1 | 32 | troca |
+| Lado direito | P857 ×2, P816 ×12, P819 ×5, P820 ×1, P822 ×5, P823 ×6, P829 ×1 | 32 | troca |
+| Piso inclinado | 826 ×120, 827 ×28, 808 ×16, 810 ×16, 809 ×4, 811 ×4 + borda superior 814 ×16, 815 ×2 | ~206 | **reparo** |
+| **Total** | | **~377** | |
+
+- **Frente do carro** = 3 módulos; cada módulo tem a **Galeria** em cima (fileiras
+  Superior e Inferior) e a **Comporta** embaixo.
+- **Lados** = as duas pontas do carro (no desenho, as peças à esquerda e à direita).
+- **Piso inclinado**: todas as chapas recebem reparo — troca das fixações que ficam
+  abaixo dele, nas vigas. No app, cada chapa do piso é marcada inteira como
+  "reparada". A fileira da borda superior do piso (814/815, encostada na parede
+  longa) entra no reparo do piso (confirmado pelo usuário). A quantidade (~206) vem da contagem de rótulos do desenho; não há
+  lista oficial do piso — **conferir** quando a tabela do piso for montada.
+- **Fora do acompanhamento** (aparecem no 3D como estrutura, sem clique, sem contar
+  no progresso): parede longa (806, 804, 805, 807, 802), divisores do piso e peças
+  em volta (801, 845–848), peças 860/861, chassi/rodas. Confirmado pelo usuário.
+
+## 4. Objetivos
+
+1. Ver o carro inteiro em 3D (girar, zoom) desde a primeira versão.
+2. Clicar no carro → câmera se aproxima; seções realçam ao passar o mouse.
+3. Clicar em **qualquer seção** (piso, cada galeria, cada comporta, cada lado) →
+   abre uma vista só das chapas dela.
+4. Cada chapa mostra o status por cor/efeito; ao passar o mouse, um cartão mostra
+   ID, modelo, status e **data** da troca/reparo.
+5. Marcar/desmarcar uma chapa; a data é registrada (editável).
+6. Progresso: total (x/377) e por seção.
+7. Dados persistem entre sessões e podem ir para um arquivo de backup.
+
+## 5. Não-objetivos
+
+- Multiusuário, login, servidor, sincronização, uso em celular.
+- Precisão dimensional de engenharia (o modelo é representativo, não para fabricação).
+- Gestão de material, custos, horas, fotos por chapa (pode vir depois).
+- Chassi, rodas e trilhos com fidelidade — só o suficiente para reconhecer o carro.
+
+## 6. Anti-objetivos (falharia mesmo "funcionando")
+
+- Marcar uma chapa e ela **sumir** porque o navegador limpou os dados → exportar/
+  importar backup e aviso claro.
+- Uma chapa no app não corresponder a uma posição identificável no carro.
+- Quantidade por seção no app diferente da lista oficial.
+- Animações que atrasam a marcação: marcar é instantâneo; animação é confirmação.
+
+## 7. Restrições
+
+- Desktop, navegador moderno, um usuário.
+- Sem arquivo 3D do CAD: modelo **gerado por código** a partir das matrizes.
+- Pasta do projeto: `/Users/richardvieira/Developer/Reparo do Vagão`.
+
+## 8. Abordagens consideradas
+
+| | Abordagem | Trade-off |
+|---|---|---|
+| **A (escolhida)** | React + React Three Fiber (+ drei) + GSAP | Mais dependências; ligação natural entre UI (cartões, progresso, lista) e cenas 3D; skill `gsap-react` disponível. |
+| B | Three.js puro + GSAP | Mais enxuto; UI ligada ao 3D à mão, cresce mal com 9+ seções. |
+| C | Modelo GLB vindo do CAD | Fiel ao real, mas **não existe arquivo 3D**. Fica como troca futura: o carro gerado pode ser substituído por um GLB sem mudar UI nem dados. |
+
+Escolha do usuário: **A**.
+
+## 9. Design
+
+### 9.1 Dados — matrizes por seção
+
+Pedido do usuário: estrutura de matriz. `src/data/carro.ts` (ou JSON) descreve cada
+seção como uma matriz de células; cada célula é uma chapa e guarda seu modelo.
+
+```ts
+{
+  id: "GALERIA-02", nome: "Galeria 02", grupo: "frente", acao: "troca",
+  sub: [
+    { id: "SUP", nome: "Superior",
+      matriz: [["P854","P851","P851", /* … */ ]] },
+    { id: "INF", nome: "Inferior",
+      matriz: [["P841","P840", /* … */ ,"P841"]] }
+  ]
+}
+```
+
+- **ID da chapa** = `<SECAO>[-<SUB>]-L<linha>-C<coluna>`, ex.: `GALERIA-02-SUP-L1-C03`,
+  `PISO-L4-C12`, `LADO-ESQ-L2-C05`.
+- **Origem** de cada matriz: canto superior esquerdo como aparece no desenho
+  (*decisão minha*, o usuário não tem numeração de campo; ele pode corrigir).
+- Arranjo (linhas × colunas e posição de cada modelo) derivado dos rótulos do
+  desenho; **contagens por modelo e seção têm de bater com `lista-chapas.csv`**
+  (teste automático).
+- Células vazias (`null`) permitidas para matrizes irregulares (pontas, divisores).
+- Cada matriz tem geometria simples: tamanho da célula e posição/rotação da seção
+  no carro, em proporções aproximadas do desenho.
+
+Estado salvo separado da estrutura (`localStorage`, chave versionada, com campo
+`carro`, ex.: `"QC-01"`, para permitir outro carro no futuro — *decisão minha*):
+
+```json
+{ "versao": 1, "carro": "QC-01",
+  "chapas": { "PISO-L4-C12": { "status": "concluida", "data": "2026-12-03", "obs": "" } } }
+```
+
+- Status: `pendente` (padrão) · `em-andamento` · `concluida`.
+  O rótulo exibido segue a ação da seção: "Trocada" (troca) ou "Reparada" (piso).
+- Ao concluir, grava a data de hoje (editável).
+- Exportar/Importar JSON; aviso de "último backup há N dias".
+
+### 9.2 Cenas e navegação
+
+```
+1. CENA GERAL            2. CARRO EM FOCO           3. SEÇÃO ABERTA
+   carro 3D (orbitar) →     câmera aproxima (GSAP) →  a seção "sai" do carro e
+   progresso geral          seções realçam no hover    gira de frente para a câmera;
+                            clique numa seção          matriz de chapas; hover →
+                                                       cartão; clique → muda status
+   ← voltar (Esc) em qualquer nível
+```
+
+- Transições de câmera e abertura de seção com timelines GSAP (interrompíveis).
+- Na cena 3, as chapas se separam levemente (stagger) para evidenciar as juntas.
+- Na cena 2, cada seção pode mostrar um pequeno indicador de % flutuante.
+
+### 9.3 Visual
+
+- Aço escuro como na foto; cenário neutro (piso de usina, luz quente lateral).
+- `pendente`: aço escuro com tom quente **estático** — sem pulsar (o usuário não gostou do
+  fogo pulsante no protótipo; o visual final do pendente será ajustado depois).
+- `em-andamento`: âmbar com faixa de destaque.
+- `concluida`: aço novo limpo, animação curta de "assentamento" ao marcar.
+  No piso (reparo), um detalhe visual diferente — ex.: parafusos/fixações acendendo
+  sob a chapa — para distinguir reparo de troca.
+- Respeitar `prefers-reduced-motion`.
+
+### 9.4 Interface 2D
+
+- Painel lateral: progresso total e por seção (agrupado: Frente / Lados / Piso),
+  filtros por status, lista pesquisável (clicar na lista foca a chapa no 3D).
+- Cartão de hover: ID, modelo, status, data, observação.
+
+### 9.5 Stack
+
+Vite + React + TypeScript, `three`, `@react-three/fiber`, `@react-three/drei`,
+`gsap` + `@gsap/react`, Vitest para a lógica. Sem backend. `git init` no projeto.
+
+## 10. Deixado para quem constrói
+
+- Estrutura de pastas, componentes, nomes internos.
+- Derivar as matrizes dos rótulos (agrupamento por linhas) e ajustar à mão,
+  respeitando as contagens da lista.
+- Materiais, iluminação, pós-processamento — dentro do clima de 9.3.
+- Testes: estado, persistência, importação/exportação e contagens com testes
+  unitários; 3D verificado visualmente (capturas de tela).
+
+## 11. Em aberto
+
+- Contagem exata do piso (~206, do desenho) — conferir com o usuário ao montar a
+  matriz do piso.
