@@ -3,7 +3,9 @@ import { useApp } from './app/store'
 import { SECOES } from './dados/secoes'
 import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
+import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
+import { PainelLateral } from './ui/PainelLateral'
 
 if (import.meta.env.DEV) (window as unknown as { useApp: typeof useApp }).useApp = useApp
 
@@ -54,8 +56,10 @@ export default function App() {
         <Topo />
         <CartaoHover />
         <FichaChapa />
+        <Avisos />
         <div className="dica">{DICAS[nivel]}</div>
       </main>
+      <PainelLateral />
     </div>
   )
 }
