@@ -7,7 +7,7 @@ import type { Grupo } from '../dominio/tipos'
 import { Backup } from './Backup'
 import { corStatus, dataBR } from './formatos'
 
-const GRUPOS: [Grupo, string][] = [['frente', 'Frente'], ['lados', 'Lados'], ['piso', 'Piso']]
+const GRUPOS: [Grupo, string][] = [['frente', 'Frente'], ['lados', 'Lados'], ['fundo', 'Chapas de fundo']]
 const FILTROS: [Filtro, string][] = [['todas', 'Todas'], ['pendente', 'Pendentes'], ['em-andamento', 'Em andamento'], ['concluida', 'Concluídas']]
 const MAX_LISTA = 80
 
@@ -52,7 +52,7 @@ export function PainelLateral() {
         <span className="st"><i className="dot" style={{ background: 'var(--em)' }} />Pendente</span>
         <span className="st"><i className="dot" style={{ background: 'var(--am)' }} />Em andamento</span>
         <span className="st"><i className="dot" style={{ background: 'var(--ok)' }} />Trocada</span>
-        <span className="st"><i className="dot" style={{ background: 'var(--rp)' }} />Reparada (piso)</span>
+        <span className="st"><i className="dot" style={{ background: 'var(--rp)' }} />Reparada (fundo)</span>
       </div>
 
       <div className="busca">

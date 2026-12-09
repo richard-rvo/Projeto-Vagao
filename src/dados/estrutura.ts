@@ -17,13 +17,13 @@ export const yRampa = (z: number) => {
 export interface PecaEstrutura {
   id: string; tipo: 'caixa' | 'cilindro' | 'prisma'; tamanho: Vec3; pos: Vec3; rot: Vec3; cor: string
   perfil?: [number, number][]
-  /** seção que continua mostrando esta peça (meio apagada) quando aberta */
-  junto?: string
+  /** seções que continuam mostrando esta peça (meio apagada) quando abertas */
+  junto?: string[]
 }
 
 const { comprimento: L, largura: W, altura: H } = CARRO
 const MOD = L / 3
-const prisma = (id: string, espessura: number, x: number, perfil: [number, number][], cor: string, junto?: string): PecaEstrutura =>
+const prisma = (id: string, espessura: number, x: number, perfil: [number, number][], cor: string, junto?: string[]): PecaEstrutura =>
   junto ? { id, tipo: 'prisma', tamanho: [espessura, 0, 0], pos: [x, 0, 0], rot: [0, 0, 0], cor, perfil, junto }
     : { id, tipo: 'prisma', tamanho: [espessura, 0, 0], pos: [x, 0, 0], rot: [0, 0, 0], cor, perfil }
 const cilindro = (id: string, raio: number, comp: number, pos: Vec3, rot: Vec3, cor: string): PecaEstrutura =>
@@ -41,10 +41,11 @@ function divisores(): PecaEstrutura[] {
   const sapata = 0.75 // comprimento da sapata rampa acima
   return [13, 27].flatMap((col, i) => {
     const x = -L / 2 + col * (L / 40)
+    const junto = [`FUNDO-0${i + 1}`, `FUNDO-0${i + 2}`] // fica entre duas seções do fundo
     return [
-      prisma(`divisor-${i + 1}`, 0.22, x, [[zf, yRampa(zf)], [zf, alto], [zf - 0.35, alto], [fundo, yRampa(fundo) + 0.02]], '#3a3f44', 'PISO'),
+      prisma(`divisor-${i + 1}`, 0.22, x, [[zf, yRampa(zf)], [zf, alto], [zf - 0.35, alto], [fundo, yRampa(fundo) + 0.02]], '#3a3f44', junto),
       prisma(`sapata-${i + 1}`, 0.74, x, [[zf, yRampa(zf)], [zf, yRampa(zf) + 0.42], [zf - 0.18, yRampa(zf) + 0.46],
-        [zf - sapata, yRampa(zf - sapata) + 0.03], [zf - sapata, yRampa(zf - sapata)]], '#43484d', 'PISO'),
+        [zf - sapata, yRampa(zf - sapata) + 0.03], [zf - sapata, yRampa(zf - sapata)]], '#43484d', junto),
     ]
   })
 }

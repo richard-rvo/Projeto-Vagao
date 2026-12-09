@@ -35,6 +35,14 @@ describe('carregar / salvar', () => {
     expect(Object.keys(r.estado.chapas)).toEqual(['A'])
     expect(r.aviso).toContain('1 chapa')
   })
+  test('IDs antigos são migrados, sem aviso, e o texto original fica guardado', () => {
+    salvar(localStorage, definirStatus(estadoVazio(), 'velho-C', 'concluida', '2026-12-01'))
+    const bruto = localStorage.getItem(CHAVE)
+    const r = carregar(localStorage, IDS, id => (id === 'velho-C' ? 'C' : id))
+    expect(r.estado.chapas.C).toEqual({ status: 'concluida', data: '2026-12-01', obs: '' })
+    expect(r.aviso).toBeUndefined()
+    expect(localStorage.getItem(CHAVE + ':antes-migracao')).toBe(bruto)
+  })
 })
 
 describe('exportar / importar', () => {
@@ -47,6 +55,11 @@ describe('exportar / importar', () => {
     const e = definirStatus(estadoVazio(), 'B', 'em-andamento', '2026-12-01')
     const { texto, estado } = exportar(e, '2026-12-09')
     expect(importar(texto, IDS)).toEqual({ ok: true, estado })
+  })
+  test('importar migra IDs antigos de backups', () => {
+    const t = JSON.stringify({ ...estadoVazio(), chapas: { 'velho-A': { status: 'concluida', data: '2026-12-01', obs: 'ok' } } })
+    const r = importar(t, IDS, id => id.replace('velho-', ''))
+    expect(r.ok && r.estado.chapas.A).toEqual({ status: 'concluida', data: '2026-12-01', obs: 'ok' })
   })
   test('JSON quebrado é recusado', () => {
     expect(importar('{oops', IDS).ok).toBe(false)

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { SECOES } from '../dados/secoes'
+import { SECOES, migrarId } from '../dados/secoes'
 import { listarChapas } from '../dominio/chapas'
 import * as est from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
@@ -40,7 +40,7 @@ function storage(): Storage | null {
 
 const inicial = (() => {
   const s = storage()
-  return s ? carregar(s, IDS) : { estado: est.estadoVazio(), aviso: 'Este navegador não permite salvar dados; exporte um backup.' }
+  return s ? carregar(s, IDS, migrarId) : { estado: est.estadoVazio(), aviso: 'Este navegador não permite salvar dados; exporte um backup.' }
 })()
 
 export const useApp = create<App>((set, get) => ({
@@ -67,7 +67,7 @@ export const useApp = create<App>((set, get) => ({
     return { nome: `reparo-vagao-${estado.carro}-${hoje}.json`, texto }
   },
   importar: texto => {
-    const r = importarEstado(texto, IDS)
+    const r = importarEstado(texto, IDS, migrarId)
     if (!r.ok) { set({ aviso: r.erro }); return false }
     set({ estado: r.estado, aviso: r.aviso ?? 'Backup importado.', selecionada: null })
     return true
@@ -92,6 +92,6 @@ if (typeof window !== 'undefined')
     if (e.key !== CHAVE) return
     const st = storage()
     if (!st) return
-    const r = carregar(st, IDS)
+    const r = carregar(st, IDS, migrarId)
     useApp.setState({ estado: r.estado, aviso: r.aviso ?? 'Os dados foram atualizados em outra aba; esta tela foi recarregada.' })
   })

@@ -75,16 +75,19 @@ describe.each(['LADO-ESQ', 'LADO-DIR'])('%s acompanha a rampa', id => {
   })
 })
 
-test('divisores ficam sobre os vãos da última fileira do piso', () => {
-  const piso = secao('PISO')
+test('divisores ficam sobre os vãos da última fileira do fundo, entre duas seções', () => {
   const larg = CARRO.comprimento / 40
   const centros = [13, 27].map(c => -CARRO.comprimento / 2 + c * larg)
   for (const [i, x] of centros.entries()) {
     const d = ESTRUTURA.find(p => p.id === `divisor-${i + 1}`)!
     expect(d.pos[0]).toBeCloseTo(x, 6)
     expect(ESTRUTURA.find(p => p.id === `sapata-${i + 1}`)!.pos[0]).toBeCloseTo(x, 6)
+    expect(d.junto).toEqual([`FUNDO-0${i + 1}`, `FUNDO-0${i + 2}`])
+    // a seção à direita começa exatamente no divisor, com o vão na primeira coluna
+    expect(secao(`FUNDO-0${i + 2}`).transform.pos[0]).toBeCloseTo(x, 6)
+    expect(secao(`FUNDO-0${i + 2}`).sub[0].matriz[5][0]).toBeNull()
+    expect(secao(`FUNDO-0${i + 1}`).sub[0].matriz[5].at(-1)).toBeNull()
   }
-  expect(piso.sub[0].matriz[5].slice(12, 14)).toEqual([null, null])
 })
 
 test('limites de uma seção em grade = colunas × linhas', () => {

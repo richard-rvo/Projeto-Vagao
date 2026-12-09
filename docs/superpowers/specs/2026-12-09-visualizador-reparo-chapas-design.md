@@ -216,3 +216,16 @@ ser como o real; "faltou essas chapas" (buraco na última fileira do piso).
   sapata 856 sobre a última fileira, como na foto.
 - IDs dos Lados mudam (nova grade); dados salvos de IDs que deixaram de existir são
   descartados com cópia em `:antes-limpeza` (comportamento já existente).
+
+## 13. Revisão 3 (2026-12-09) — chapas de fundo em 3 seções
+
+Pedido do usuário: renomear "Piso inclinado" para **Chapas de fundo** e separá-las em
+3 seções, como as comportas, para facilitar a análise.
+
+- O fundo é cortado nos divisores (limite das colunas 13|14 e 27|28): **Fundo 01**
+  (colunas 1–13, 70 chapas), **Fundo 02** (14–27, 74) e **Fundo 03** (28–40, 70). A
+  borda superior (814/815, 18 chapas) fica 6 por seção; a 815 ×2 cai no Fundo 02. Cada
+  seção mantém o vão sob a sapata do seu lado. Total continua 214; ação continua reparo.
+- Cada divisor aparece (meio apagado) nas duas seções vizinhas.
+- IDs `PISO-L{l}-C{c}` viram `FUNDO-0{n}-L{l}-C{c}`. Dados salvos e backups antigos são
+  migrados ao carregar/importar (sem perda); o texto original fica em `:antes-migracao`.

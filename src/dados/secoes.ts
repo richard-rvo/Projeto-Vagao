@@ -2,7 +2,7 @@ import type { Secao, SubSecao } from '../dominio/tipos'
 import { CARRO, PISO_INCLINACAO, yRampa } from './estrutura'
 
 /*
- * Matrizes das 9 seções acompanhadas. Origem de cada matriz: canto superior esquerdo,
+ * Matrizes das 11 seções acompanhadas. Origem de cada matriz: canto superior esquerdo,
  * como no desenho. Quantidades conferidas com docs/referencias/lista-chapas.csv
  * (teste em secoes.test.ts); arranjo lido dos rótulos do PDF
  * (scripts/rotulos-por-regiao.mjs). Lados: grade lida do recorte das pontas no desenho
@@ -93,21 +93,38 @@ const lados: Secao[] = [
     sub: [sub(null, 'Lado direito', matrizLado(pilhasLado(819, 822, 829, 820)))] },
 ]
 
-// Piso: borda superior 814/815 + 4 fileiras completas de 40 + fileira de baixo, com vão
-// de 2 colunas sob a sapata (856, estrutural) de cada divisor.
+// Chapas de fundo (o piso inclinado): borda superior 814/815 + 4 fileiras completas de 40 +
+// fileira de baixo, com vão de 2 colunas sob a sapata (856, estrutural) de cada divisor.
+// Dividido em 3 seções nos divisores (colunas 13|14 e 27|28), como as comportas; a borda
+// superior (18 chapas) fica 6 por seção.
 export const COLUNAS_PISO = 40
 export const VAOS_DIVISOR = [12, 26] // 1ª coluna (0-based) de cada vão na última fileira
 const fileiraPiso = () => linha(R(808, 2), R(826, 16), R(810, 4), R(826, 16), R(808, 2))
-
-const piso: Secao = {
-  id: 'PISO', nome: 'Piso inclinado', grupo: 'piso', acao: 'reparo',
+const PISO: (string | null)[][] = [
+  linha(R(814, 8), R(815, 2), R(814, 8)),
+  fileiraPiso(), fileiraPiso(), fileiraPiso(), fileiraPiso(),
+  linha(R(809, 2), R(827, 10), nulos(2), R(827, 4), R(811, 4), R(827, 4), nulos(2), R(827, 10), R(809, 2)),
+]
+/** Limites de coluna de cada seção do fundo: [início, fim) nas fileiras de 40 e na borda de 18. */
+export const CORTES_FUNDO: { cols: [number, number]; borda: [number, number] }[] = [
+  { cols: [0, 13], borda: [0, 6] }, { cols: [13, 27], borda: [6, 12] }, { cols: [27, 40], borda: [12, 18] },
+]
+const fundos: Secao[] = CORTES_FUNDO.map(({ cols: [c0, c1], borda: [b0, b1] }, i) => ({
+  id: `FUNDO-${n2(i)}`, nome: `Fundo ${n2(i)}`, grupo: 'fundo', acao: 'reparo',
   celula: { larg: L / COLUNAS_PISO, alt: COMP_RAMPA / 6 },
-  transform: { pos: [-L / 2, yAlto, zAlto], rot: [ANG_PISO, 0, 0] },
-  sub: [sub(null, 'Piso inclinado', [
-    linha(R(814, 8), R(815, 2), R(814, 8)),
-    fileiraPiso(), fileiraPiso(), fileiraPiso(), fileiraPiso(),
-    linha(R(809, 2), R(827, 10), nulos(2), R(827, 4), R(811, 4), R(827, 4), nulos(2), R(827, 10), R(809, 2)),
-  ])],
+  transform: { pos: [-L / 2 + c0 * (L / COLUNAS_PISO), yAlto, zAlto], rot: [ANG_PISO, 0, 0] },
+  sub: [sub(null, `Fundo ${n2(i)}`, PISO.map((l, k) => (k === 0 ? l.slice(b0, b1) : l.slice(c0, c1))))],
+}))
+
+/** Dados salvos antes da divisão do fundo usavam PISO-L{l}-C{c} (uma seção, 40 colunas). */
+export function migrarId(id: string): string {
+  const m = id.match(/^PISO-L(\d+)-C(\d+)$/)
+  if (!m) return id
+  const l = Number(m[1]), c = Number(m[2]) - 1
+  const i = CORTES_FUNDO.findIndex(f => (l === 1 ? c < f.borda[1] : c < f.cols[1]))
+  if (i < 0) return id
+  const c0 = l === 1 ? CORTES_FUNDO[i].borda[0] : CORTES_FUNDO[i].cols[0]
+  return `FUNDO-${n2(i)}-L${l}-C${String(c - c0 + 1).padStart(2, '0')}`
 }
 
-export const SECOES: Secao[] = [...comportas, ...galerias, ...lados, piso]
+export const SECOES: Secao[] = [...comportas, ...galerias, ...lados, ...fundos]

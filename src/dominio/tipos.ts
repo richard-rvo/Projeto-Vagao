@@ -1,6 +1,6 @@
 export type Status = 'pendente' | 'em-andamento' | 'concluida'
 export type Acao = 'troca' | 'reparo'
-export type Grupo = 'frente' | 'lados' | 'piso'
+export type Grupo = 'frente' | 'lados' | 'fundo'
 export type Vec3 = [number, number, number]
 
 export interface SubSecao {

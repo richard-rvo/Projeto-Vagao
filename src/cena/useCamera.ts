@@ -84,7 +84,7 @@ export function useCamera(nav: Nav) {
       if (mats) todos(mats).forEach(m => gsap.to(m, { opacity: !secao || o.name === secao.id ? 1 : 0.07, duration: dur(0.5), overwrite: true }))
       if (o.userData.estrutura) {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial
-        gsap.to(m, { opacity: !secao ? 1 : o.userData.junto === secao.id ? 0.55 : 0.08, duration: dur(0.5), overwrite: true })
+        gsap.to(m, { opacity: !secao ? 1 : o.userData.junto?.includes(secao.id) ? 0.55 : 0.08, duration: dur(0.5), overwrite: true })
       }
     })
 
