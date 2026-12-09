@@ -5,6 +5,7 @@ import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
 import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
+import { Etiquetas } from './ui/Etiquetas'
 import { PainelLateral } from './ui/PainelLateral'
 
 if (import.meta.env.DEV) (window as unknown as { useApp: typeof useApp }).useApp = useApp
@@ -53,6 +54,7 @@ export default function App() {
     <div className="app">
       <main id="cena">
         <Cena />
+        <Etiquetas />
         <Topo />
         <CartaoHover />
         <FichaChapa />

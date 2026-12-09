@@ -64,3 +64,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .aviso{position:absolute;z-index:6;top:72px;left:50%;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));display:flex;align-items:center;gap:8px;background:#2a2213;border:1px solid var(--am);color:var(--ink);border-radius:8px;padding:4px 4px 4px 14px;font-size:15px}
 .aviso .fechar{margin:0}
 @media(max-width:760px){.painel{border-left:0;border-top:1px solid var(--ln);padding:16px}.big{font-size:40px}.titulo{font-size:26px}.dica{display:none}}
+.tags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.tag{position:absolute;left:0;top:0;background:#0f1113e6;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;font-size:13px;white-space:nowrap;color:var(--ink);opacity:0;transition:opacity .25s ease-out,border-color .2s}
+.tag.vis{opacity:1}
+.tag b{font:700 15px "Barlow Condensed",sans-serif;margin-left:6px;color:var(--ye)}
+.tag.on{border-color:var(--ye)}
+@media(prefers-reduced-motion:reduce){.tag{transition:none}}

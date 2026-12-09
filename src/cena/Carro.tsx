@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useApp } from '../app/store'
 import { ESTRUTURA } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
+import { Efeitos, ProjetarEtiquetas } from './Efeitos'
 import { SecaoMalha } from './SecaoMalha'
 import { emTransicao, useCamera } from './useCamera'
 
@@ -53,6 +54,8 @@ export function Carro() {
 
   return (
     <group name="carro" onPointerMove={mover} onPointerOut={sair} onClick={clicar}>
+      <Efeitos />
+      <ProjetarEtiquetas />
       <Estrutura />
       {SECOES.map(s => <SecaoMalha key={s.id} secao={s} />)}
     </group>
