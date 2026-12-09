@@ -8,3 +8,28 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-s
 .topo{position:absolute;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;pointer-events:none;z-index:3}
 .topo>*{pointer-events:auto}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:56% 44%}}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--ln);background:#1b1f23;color:var(--ink)}
+.btn:hover{border-color:#4a525a}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,textarea:focus-visible,.row:focus-visible{outline:2px solid var(--ye);outline-offset:2px}
+.mig{font-size:15px;color:var(--mu)}
+.mig b{color:var(--ink);font-weight:600}
+.mu{color:var(--mu);font-size:14px}
+.dica{position:absolute;left:16px;bottom:16px;z-index:3;font-size:14px;color:var(--mu);background:#0f1113cc;padding:6px 10px;border-radius:6px;max-width:calc(100% - 32px);pointer-events:none}
+.cartao{position:absolute;left:0;top:0;z-index:4;pointer-events:none;background:#15181bf2;border:1px solid var(--ln);border-radius:8px;padding:8px 12px;font-size:14px;min-width:200px;max-width:280px;box-shadow:0 6px 18px #0008}
+.cartao[hidden]{display:none}
+.cid{font:700 18px/1.2 "Barlow Condensed",sans-serif}
+.st{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.obs{font-style:italic;overflow-wrap:anywhere}
+.ficha{position:absolute;z-index:5;right:16px;bottom:16px;width:min(340px,calc(100% - 32px));background:#15181b;border:1px solid #3a4148;border-radius:10px;padding:14px;box-shadow:0 10px 30px #000a;display:grid;gap:10px}
+.fh{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.fechar{width:44px;height:44px;margin:-10px -10px 0 0;border:0;background:none;font-size:22px;color:var(--mu)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:7px;border:1px solid var(--ln);background:#1b1f23;font-size:14px;padding:4px}
+.seg button[aria-pressed=true]{border-color:currentColor;background:#22272c}
+.seg kbd,.dica kbd{font:600 12px Barlow,sans-serif;border:1px solid var(--ln);border-radius:4px;padding:0 5px;color:var(--ink)}
+.ficha label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mu)}
+.ficha label.col{flex-direction:column;align-items:stretch;gap:4px}
+.ficha input,.ficha textarea{font:16px Barlow,sans-serif;color:var(--ink);background:#0f1113;border:1px solid var(--ln);border-radius:6px;padding:8px;min-height:44px;resize:vertical}
+.ficha input:disabled{opacity:.5}

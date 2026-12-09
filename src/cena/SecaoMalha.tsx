@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useApp } from '../app/store'
+import { SECAO_DE, useApp } from '../app/store'
 import { registro } from '../dominio/estado'
 import type { Secao } from '../dominio/tipos'
 import { criarMateriais, todos } from './materiais'
@@ -37,6 +37,8 @@ export function centroLocal(s: Secao): THREE.Vector3 {
   return new THREE.Vector3((s.celula.larg * maxCols) / 2, -(s.celula.alt * linhas) / 2, 0)
 }
 
+const semRaycast = () => null
+
 const geos = new Map<string, THREE.BoxGeometry>()
 function geometria(larg: number, alt: number): THREE.BoxGeometry {
   const k = `${larg.toFixed(4)}x${alt.toFixed(4)}`
@@ -52,16 +54,20 @@ export function SecaoMalha({ secao }: { secao: Secao }) {
   const estado = useApp(s => s.estado)
   const hover = useApp(s => s.hover)
   const selecionada = useApp(s => s.selecionada)
+  const nav = useApp(s => s.nav)
+  const secaoInteira = nav.nivel === 'carro' && hover !== null && SECAO_DE[hover]?.id === secao.id
+  const ativa = nav.nivel !== 'secao' || nav.secaoId === secao.id
+  const raycast = ativa ? THREE.Mesh.prototype.raycast : semRaycast
 
   return (
     <group name={secao.id} position={secao.transform.pos} rotation={secao.transform.rot} userData={{ secaoId: secao.id, mats }}>
       {layout.map(c => {
         const st = registro(estado, c.id).status
-        const destaque = hover === c.id || selecionada === c.id
+        const destaque = secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
         return (
           <mesh key={c.id} name={c.id} position={c.pos} geometry={geometria(c.larg, c.alt)}
             material={destaque ? mats[st].destaque : mats[st].normal}
-            castShadow receiveShadow userData={{ chapaId: c.id, secaoId: secao.id }} />
+            castShadow receiveShadow raycast={raycast} userData={{ chapaId: c.id, secaoId: secao.id }} />
         )
       })}
     </group>
