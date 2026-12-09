@@ -16,7 +16,7 @@ import { CARRO } from './estrutura'
  */
 
 const R = (modelo: number, n: number): string[] => Array(n).fill(`P${modelo}`)
-const linha = (...partes: (string | null | string[])[]): (string | null)[] => partes.flat()
+const linha = (...partes: (string | null | (string | null)[])[]): (string | null)[] => partes.flat()
 const nulos = (n: number): null[] => Array(n).fill(null)
 
 const { comprimento: L, largura: W, altura: H } = CARRO
