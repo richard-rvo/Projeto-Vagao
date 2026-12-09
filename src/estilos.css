@@ -2,7 +2,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
-.titulo{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.titulo{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0;display:flex;align-items:center;gap:10px}
+.marca{flex:none;border-radius:8px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
 #cena{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 40% 30%,#1d2125 0%,#0f1113 70%)}
 .topo{position:absolute;top:16px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;pointer-events:none;z-index:3}
@@ -63,7 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .selo.alerta{color:var(--am)}
 .aviso{position:absolute;z-index:6;top:72px;left:50%;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));display:flex;align-items:center;gap:8px;background:#2a2213;border:1px solid var(--am);color:var(--ink);border-radius:8px;padding:4px 4px 4px 14px;font-size:15px}
 .aviso .fechar{margin:0}
-@media(max-width:760px){.painel{border-left:0;border-top:1px solid var(--ln);padding:16px}.big{font-size:40px}.titulo{font-size:26px}.dica{display:none}}
+@media(max-width:760px){.painel{border-left:0;border-top:1px solid var(--ln);padding:16px}.big{font-size:40px}.titulo{font-size:26px}.marca{width:30px;height:30px}.dica{display:none}}
 .tags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .tag{position:absolute;left:0;top:0;background:#0f1113e6;border:1px solid var(--ln);border-radius:6px;padding:3px 8px;font-size:13px;white-space:nowrap;color:var(--ink);opacity:0;transition:opacity .25s ease-out,border-color .2s}
 .tag.vis{opacity:1}

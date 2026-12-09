@@ -40,7 +40,7 @@ function Topo() {
   const secao = nav.secaoId ? SECOES.find(s => s.id === nav.secaoId) : null
   return (
     <div className="topo">
-      <h1 className="titulo">Reparo do Vagão</h1>
+      <h1 className="titulo"><img className="marca" src="/favicon.svg" alt="" width={36} height={36} />Reparo do Vagão</h1>
       {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>← Voltar</button>}
       <div className="mig"><b>Carro de apagamento</b>{secao && <> › <b>{secao.nome}</b></>}</div>
     </div>
