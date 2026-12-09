@@ -42,9 +42,9 @@ function divisores(): PecaEstrutura[] {
   return [13, 27].flatMap((col, i) => {
     const x = -L / 2 + col * (L / 40)
     return [
-      prisma(`divisor-${i + 1}`, 0.22, x, [[zf, yRampa(zf)], [zf, alto], [zf - 0.35, alto], [fundo, yRampa(fundo) + 0.02]], '#5a5f64', 'PISO'),
+      prisma(`divisor-${i + 1}`, 0.22, x, [[zf, yRampa(zf)], [zf, alto], [zf - 0.35, alto], [fundo, yRampa(fundo) + 0.02]], '#3a3f44', 'PISO'),
       prisma(`sapata-${i + 1}`, 0.74, x, [[zf, yRampa(zf)], [zf, yRampa(zf) + 0.42], [zf - 0.18, yRampa(zf) + 0.46],
-        [zf - sapata, yRampa(zf - sapata) + 0.03], [zf - sapata, yRampa(zf - sapata)]], '#62666b', 'PISO'),
+        [zf - sapata, yRampa(zf - sapata) + 0.03], [zf - sapata, yRampa(zf - sapata)]], '#43484d', 'PISO'),
     ]
   })
 }
@@ -52,12 +52,12 @@ function divisores(): PecaEstrutura[] {
 const caixa = (id: string, tamanho: Vec3, pos: Vec3, cor = '#2b2e32', rot: Vec3 = [0, 0, 0]): PecaEstrutura =>
   ({ id, tipo: 'caixa', tamanho, pos, rot, cor })
 
-// Cores de aço velho (multiplicadas pela textura de desgaste no 3D).
-const ACO = '#5a4a40' // chapa externa, marrom de ferrugem escura
-const PERFIL = '#6a5446' // nervuras, cintas, colunas
-const BORDA = '#7a6250' // borda superior, mais gasta
-const CHASSI = '#2c2b2a'
-const RODA = '#3a3c3f'
+// Aço escuro, discreto: a estrutura é contexto, quem chama atenção são as chapas.
+const ACO = '#2a2d31' // chapa externa
+const PERFIL = '#33373c' // nervuras, cintas, colunas
+const BORDA = '#3a3f44' // borda superior
+const CHASSI = '#1f2225'
+const RODA = '#1a1c1e'
 const Y_COMPORTA = 1.25
 const X_TRUQUE = 5.3
 const Y_EIXO = -0.52
@@ -80,7 +80,7 @@ export const ESTRUTURA: PecaEstrutura[] = [
   ...Array.from({ length: 4 }, (_, i) => caixa(`coluna-frente-${i}`, [0.24, H - 0.1, 0.3], [-L / 2 + i * MOD, H / 2 + 0.05, W / 2 + 0.17], PERFIL)),
   caixa('viga-comporta', [L, 0.16, 0.2], [0, Y_COMPORTA, W / 2 + 0.13], PERFIL),
   caixa('soleira-frente', [L + 0.2, 0.2, 0.34], [0, 0.26, W / 2 + 0.06], PERFIL),
-  ...[0, 1, 2].map(i => cilindro(`eixo-comporta-${i}`, 0.06, MOD - 0.5, [-L / 2 + (i + 0.5) * MOD, Y_COMPORTA + 0.14, W / 2 + 0.28], [0, 0, Math.PI / 2], '#4a4643')),
+  ...[0, 1, 2].map(i => cilindro(`eixo-comporta-${i}`, 0.06, MOD - 0.5, [-L / 2 + (i + 0.5) * MOD, Y_COMPORTA + 0.14, W / 2 + 0.28], [0, 0, Math.PI / 2], '#2b2e32')),
   ...[0, 1, 2].flatMap(i => [-1, 1].map(s => caixa(`braco-comporta-${i}-${s}`, [0.1, 0.9, 0.08],
     [-L / 2 + (i + 0.5) * MOD + s * (MOD / 2 - 0.45), 0.85, W / 2 + 0.3], PERFIL))),
   // borda superior, chanfrada, com olhais de içamento
@@ -88,7 +88,7 @@ export const ESTRUTURA: PecaEstrutura[] = [
   prisma('borda-fundo', L + 0.4, 0, borda(-1), BORDA),
   ...[-1, 1].map((s, i) => caixa(`borda-${i ? 'dir' : 'esq'}`, [0.34, 0.26, W + 0.64], [s * (L / 2 + 0.13), H + 0.07, 0], BORDA)),
   ...[-L / 2 + 1, -L / 6, L / 6, L / 2 - 1].flatMap(x => [1, -1].map(s =>
-    caixa(`olhal-${x}-${s}`, [0.05, 0.16, 0.16], [x, H + 0.28, s * (W / 2 + 0.12)], '#8a7260'))),
+    caixa(`olhal-${x}-${s}`, [0.05, 0.16, 0.16], [x, H + 0.28, s * (W / 2 + 0.12)], '#3a3f44'))),
   // pontas: chapa externa e reforços
   ...[-1, 1].flatMap((s, i) => [
     caixa(`parede-ponta-${i ? 'dir' : 'esq'}`, [0.08, H - 0.3, W + 0.12], [s * (L / 2 + 0.07), (H + 0.3) / 2, 0], ACO),
@@ -105,9 +105,9 @@ export const ESTRUTURA: PecaEstrutura[] = [
     const xt = s * X_TRUQUE
     return [
       caixa(`travessa-truque-${s}`, [0.5, 0.3, 3.5], [xt, -0.26, 0], CHASSI),
-      ...[-1, 1].map(lz => caixa(`lateral-truque-${s}-${lz}`, [2.7, 0.3, 0.16], [xt, Y_EIXO + 0.05, lz * 1.84], '#33302d')),
+      ...[-1, 1].map(lz => caixa(`lateral-truque-${s}-${lz}`, [2.7, 0.3, 0.16], [xt, Y_EIXO + 0.05, lz * 1.84], '#26292c')),
       ...[-0.9, 0.9].flatMap(dx => [
-        cilindro(`eixo-${s}-${dx}`, 0.07, 3.5, [xt + dx, Y_EIXO, 0], [Math.PI / 2, 0, 0], '#4a4c4f'),
+        cilindro(`eixo-${s}-${dx}`, 0.07, 3.5, [xt + dx, Y_EIXO, 0], [Math.PI / 2, 0, 0], '#2b2e32'),
         ...[-1, 1].map(lz => cilindro(`roda-${s}-${dx}-${lz}`, R_RODA, 0.14, [xt + dx, Y_EIXO, lz * 1.6], [Math.PI / 2, 0, 0], RODA)),
       ]),
     ]
@@ -115,6 +115,6 @@ export const ESTRUTURA: PecaEstrutura[] = [
   // pontas do estrado: cabeceira e engate
   ...[-1, 1].flatMap(s => [
     caixa(`cabeceira-${s}`, [0.3, 0.45, W - 0.4], [s * (L / 2 + 0.05), -0.05, 0], CHASSI),
-    caixa(`engate-${s}`, [0.8, 0.22, 0.3], [s * (L / 2 + 0.55), -0.12, 0], '#3a3633'),
+    caixa(`engate-${s}`, [0.8, 0.22, 0.3], [s * (L / 2 + 0.55), -0.12, 0], '#26292c'),
   ]),
 ]
