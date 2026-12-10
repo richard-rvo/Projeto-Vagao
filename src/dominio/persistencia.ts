@@ -1,18 +1,34 @@
 import { dataValida, estadoVazio } from './estado'
-import type { EstadoSalvo, RegistroChapa } from './tipos'
+import type { Desvio, EstadoSalvo, RegistroChapa } from './tipos'
 
+/** Chave do Vagão 01 (a original). Cada vagão tem a sua (dados/vagoes.ts). */
 export const CHAVE = 'reparo-vagao:v1'
+const VERSOES = new Set([1, 2])
 
-const STATUS = new Set(['pendente', 'em-andamento', 'concluida'])
+const STATUS = new Set(['pendente', 'em-andamento', 'concluida', 'substituida'])
 type Validacao = { ok: true; estado: EstadoSalvo; desconhecidas: number; datasInvalidas: number; migradas: number } | { ok: false; erro: string }
 
-/** Converte IDs de versões antigas do desenho para os atuais (padrão: nenhum). */
-export type Migrar = (id: string) => string
+/** Converte IDs de versões antigas do desenho para os atuais (padrão: nenhum). Recebe a versão salva. */
+export type Migrar = (id: string, versao: number) => string
+
+function lerDesvios(bruto: unknown): Record<string, Desvio[]> {
+  if (!bruto || typeof bruto !== 'object') return {}
+  const out: Record<string, Desvio[]> = {}
+  for (const [secao, lista] of Object.entries(bruto as Record<string, unknown>)) {
+    if (!Array.isArray(lista)) continue
+    const ok = lista.filter((d): d is Desvio => !!d && typeof d === 'object' && typeof d.id === 'string'
+      && typeof d.texto === 'string' && typeof d.data === 'string' && dataValida(d.data))
+      .map(d => ({ id: d.id, data: d.data, texto: d.texto }))
+    if (ok.length) out[secao] = ok
+  }
+  return out
+}
 
 function validar(bruto: unknown, ids: Set<string>, migrar: Migrar): Validacao {
   if (!bruto || typeof bruto !== 'object') return { ok: false, erro: 'O arquivo não contém um backup válido.' }
   const o = bruto as Record<string, unknown>
-  if (o.versao !== 1) return { ok: false, erro: 'Versão de backup não reconhecida.' }
+  if (!VERSOES.has(o.versao as number)) return { ok: false, erro: 'Versão de backup não reconhecida.' }
+  const versao = o.versao as number
   if (typeof o.carro !== 'string' || !o.chapas || typeof o.chapas !== 'object')
     return { ok: false, erro: 'O arquivo não contém um backup válido.' }
   const chapas: Record<string, RegistroChapa> = {}
@@ -20,7 +36,7 @@ function validar(bruto: unknown, ids: Set<string>, migrar: Migrar): Validacao {
   let datasInvalidas = 0
   let migradas = 0
   for (const [idSalvo, r] of Object.entries(o.chapas as Record<string, unknown>)) {
-    const id = migrar(idSalvo)
+    const id = migrar(idSalvo, versao)
     if (id !== idSalvo) migradas++
     const reg = r as Partial<RegistroChapa> | null
     if (!reg || typeof reg !== 'object' || !STATUS.has(reg.status as string))
@@ -35,7 +51,8 @@ function validar(bruto: unknown, ids: Set<string>, migrar: Migrar): Validacao {
     chapas[id] = { status: reg.status!, data, obs: typeof reg.obs === 'string' ? reg.obs : '' }
   }
   const ultimoBackup = typeof o.ultimoBackup === 'string' && dataValida(o.ultimoBackup) ? o.ultimoBackup : null
-  return { ok: true, estado: { versao: 1, carro: o.carro, chapas, ultimoBackup }, desconhecidas, datasInvalidas, migradas }
+  const estado: EstadoSalvo = { versao: 2, carro: o.carro, chapas, desvios: lerDesvios(o.desvios), ultimoBackup }
+  return { ok: true, estado, desconhecidas, datasInvalidas, migradas }
 }
 
 function avisos(v: { desconhecidas: number; datasInvalidas: number }): string | undefined {
@@ -45,14 +62,20 @@ function avisos(v: { desconhecidas: number; datasInvalidas: number }): string | 
   return partes.length ? partes.join(' ') : undefined
 }
 
-export function carregar(storage: Storage, ids: Set<string>, migrar: Migrar = id => id): { estado: EstadoSalvo; aviso?: string } {
+/** Onde e de qual carro são os dados (um por vagão). */
+export interface Destino { chave: string; carro: string }
+const V01: Destino = { chave: CHAVE, carro: 'QC-01' }
+
+export function carregar(storage: Storage, ids: Set<string>, migrar: Migrar = id => id, destino: Destino = V01):
+  { estado: EstadoSalvo; aviso?: string } {
+  const { chave, carro } = destino
   let texto: string | null
   try {
-    texto = storage.getItem(CHAVE)
+    texto = storage.getItem(chave)
   } catch {
-    return { estado: estadoVazio(), aviso: 'Não foi possível ler os dados salvos neste navegador.' }
+    return { estado: estadoVazio(carro), aviso: 'Não foi possível ler os dados salvos neste navegador.' }
   }
-  if (texto == null) return { estado: estadoVazio() }
+  if (texto == null) return { estado: estadoVazio(carro) }
   let v: Validacao
   try {
     v = validar(JSON.parse(texto), ids, migrar)
@@ -60,21 +83,21 @@ export function carregar(storage: Storage, ids: Set<string>, migrar: Migrar = id
     v = { ok: false, erro: 'JSON inválido' }
   }
   if (!v.ok) {
-    try { storage.setItem(CHAVE + ':corrompido', texto) } catch { /* sem espaço: segue */ }
-    return { estado: estadoVazio(), aviso: 'Os dados salvos estavam corrompidos. Uma cópia foi guardada; importe um backup para recuperar.' }
+    try { storage.setItem(chave + ':corrompido', texto) } catch { /* sem espaço: segue */ }
+    return { estado: estadoVazio(carro), aviso: 'Os dados salvos estavam corrompidos. Uma cópia foi guardada; importe um backup para recuperar.' }
   }
   if (v.migradas) {
-    try { storage.setItem(CHAVE + ':antes-migracao', texto) } catch { /* sem espaço: segue */ }
+    try { storage.setItem(chave + ':antes-migracao', texto) } catch { /* sem espaço: segue */ }
   }
   if (v.desconhecidas) {
-    try { storage.setItem(CHAVE + ':antes-limpeza', texto) } catch { /* sem espaço: segue */ }
+    try { storage.setItem(chave + ':antes-limpeza', texto) } catch { /* sem espaço: segue */ }
   }
   const aviso = avisos(v)
   return aviso ? { estado: v.estado, aviso } : { estado: v.estado }
 }
 
-export function salvar(storage: Storage, e: EstadoSalvo): void {
-  storage.setItem(CHAVE, JSON.stringify(e))
+export function salvar(storage: Storage, e: EstadoSalvo, chave = CHAVE): void {
+  storage.setItem(chave, JSON.stringify(e))
 }
 
 export function exportar(e: EstadoSalvo, agoraISO: string): { texto: string; estado: EstadoSalvo } {
@@ -82,7 +105,8 @@ export function exportar(e: EstadoSalvo, agoraISO: string): { texto: string; est
   return { texto: JSON.stringify(estado, null, 2), estado }
 }
 
-export function importar(texto: string, ids: Set<string>, migrar: Migrar = id => id):
+/** `carro`: se informado, recusa backup de outro carro (evita gravar o Vagão 01 por cima do 02). */
+export function importar(texto: string, ids: Set<string>, migrar: Migrar = id => id, carro?: string):
   { ok: true; estado: EstadoSalvo; aviso?: string } | { ok: false; erro: string } {
   let bruto: unknown
   try {
@@ -92,6 +116,8 @@ export function importar(texto: string, ids: Set<string>, migrar: Migrar = id =>
   }
   const v = validar(bruto, ids, migrar)
   if (!v.ok) return v
+  if (carro && v.estado.carro !== carro)
+    return { ok: false, erro: `Este backup é do carro ${v.estado.carro}. Selecione o vagão certo antes de importar.` }
   const aviso = avisos(v)
   return aviso ? { ok: true, estado: v.estado, aviso } : { ok: true, estado: v.estado }
 }

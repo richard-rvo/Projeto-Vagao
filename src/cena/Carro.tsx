@@ -1,6 +1,6 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useApp } from '../app/store'
+import { useApp, useVagao } from '../app/store'
 import { ESTRUTURA, type PecaEstrutura } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
 import { Efeitos, ProjetarEtiquetas } from './Efeitos'
@@ -44,6 +44,7 @@ const ARRASTE = 6 // px: acima disso o gesto foi giro da câmera, não clique
 
 export function Carro() {
   const nav = useApp(s => s.nav)
+  const vagao = useVagao()
   useCamera(nav)
 
   const mover = (e: ThreeEvent<PointerEvent>) => {
@@ -71,7 +72,7 @@ export function Carro() {
       <Efeitos />
       <ProjetarEtiquetas />
       <Estrutura />
-      {SECOES.map(s => <SecaoMalha key={s.id} secao={s} />)}
+      {SECOES.map(s => <SecaoMalha key={s.id} secao={s} rastreada={vagao.secoes.includes(s)} />)}
     </group>
   )
 }

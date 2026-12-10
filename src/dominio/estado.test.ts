@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { definirData, definirObs, definirStatus, estadoVazio, hojeISO, registro } from './estado'
+import { adicionarDesvio, definirData, definirObs, definirStatus, estadoVazio, hojeISO, registro, removerDesvio } from './estado'
 
 const congelado = () => Object.freeze(estadoVazio())
 
@@ -52,7 +52,37 @@ describe('hojeISO', () => {
 })
 
 test('estadoVazio usa o carro QC-01 por padrão', () => {
-  expect(estadoVazio()).toEqual({ versao: 1, carro: 'QC-01', chapas: {}, ultimoBackup: null })
+  expect(estadoVazio()).toEqual({ versao: 2, carro: 'QC-01', chapas: {}, desvios: {}, ultimoBackup: null })
+})
+
+describe('substituída', () => {
+  test('substituir grava a data de hoje', () => {
+    const e = definirStatus(congelado(), 'A', 'substituida', '2026-12-10')
+    expect(registro(e, 'A')).toEqual({ status: 'substituida', data: '2026-12-10', obs: '' })
+  })
+  test('trocar entre reparada e substituída mantém a data da conclusão', () => {
+    const e1 = definirStatus(congelado(), 'A', 'concluida', '2026-12-01')
+    expect(registro(definirStatus(e1, 'A', 'substituida', '2026-12-05'), 'A').data).toBe('2026-12-01')
+  })
+})
+
+describe('desvios por bloco', () => {
+  const d = (id: string, texto = 'Faltou parafuso M20') => ({ id, data: '2026-12-10', texto })
+  test('adiciona na seção, em ordem, sem mutar', () => {
+    const e0 = congelado()
+    const e = adicionarDesvio(adicionarDesvio(e0, 'FUNDO-02', d('1')), 'FUNDO-02', d('2', 'Chapa empenada'))
+    expect(e.desvios['FUNDO-02'].map(x => x.id)).toEqual(['1', '2'])
+    expect(e0.desvios).toEqual({})
+  })
+  test('texto vazio ou data inválida não entram', () => {
+    const e = congelado()
+    expect(adicionarDesvio(e, 'X', d('1', '   '))).toBe(e)
+    expect(adicionarDesvio(e, 'X', { id: '1', data: '2026-02-30', texto: 'a' })).toBe(e)
+  })
+  test('remover o último apaga a seção', () => {
+    const e = removerDesvio(adicionarDesvio(congelado(), 'X', d('1')), 'X', '1')
+    expect(e.desvios).toEqual({})
+  })
 })
 
 describe('datas inválidas (ano de 5 dígitos, mês/dia impossíveis)', () => {

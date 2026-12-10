@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import type { Secao } from '../dominio/tipos'
-import { CARRO, ESTRUTURA } from './estrutura'
+import { CARRO, ESTRUTURA, PISO_INCLINACAO } from './estrutura'
 import { layoutSecao, limites } from './layout'
 import { SECOES, yRampa } from './secoes'
 
@@ -75,19 +75,26 @@ describe.each(['LADO-ESQ', 'LADO-DIR'])('%s acompanha a rampa', id => {
   })
 })
 
-test('divisores ficam sobre os vãos da última fileira do fundo, entre duas seções', () => {
+test('divisores ficam no meio das calotas do Fundo 02; a calota cobre as 2 fileiras de baixo', () => {
   const larg = CARRO.comprimento / 40
-  const centros = [13, 27].map(c => -CARRO.comprimento / 2 + c * larg)
-  for (const [i, x] of centros.entries()) {
+  const f2 = secao('FUNDO-02')
+  const m = f2.sub[0].matriz
+  for (const [i, c0] of [12, 26].entries()) {
+    const x = -CARRO.comprimento / 2 + (c0 + 1) * larg
     const d = ESTRUTURA.find(p => p.id === `divisor-${i + 1}`)!
     expect(d.pos[0]).toBeCloseTo(x, 6)
     expect(ESTRUTURA.find(p => p.id === `sapata-${i + 1}`)!.pos[0]).toBeCloseTo(x, 6)
     expect(d.junto).toEqual([`FUNDO-0${i + 1}`, `FUNDO-0${i + 2}`])
-    // a seção à direita começa exatamente no divisor, com o vão na primeira coluna
-    expect(secao(`FUNDO-0${i + 2}`).transform.pos[0]).toBeCloseTo(x, 6)
-    expect(secao(`FUNDO-0${i + 2}`).sub[0].matriz[5][0]).toBeNull()
-    expect(secao(`FUNDO-0${i + 1}`).sub[0].matriz[5].at(-1)).toBeNull()
+    // colunas da calota no Fundo 02: chapas nas 3 fileiras de cima, vão nas 2 de baixo
+    const cl = c0 - 12
+    for (const k of [cl, cl + 1]) expect(m.slice(1).map(l => !!l[k])).toEqual([true, true, true, false, false])
   }
+  expect(f2.transform.pos[0]).toBeCloseTo(-CARRO.comprimento / 2 + 12 * larg, 6)
+  // a sapata vai da frente até o começo da 4ª fileira (2 fileiras de 6 na rampa)
+  const sapata = ESTRUTURA.find(p => p.id === 'sapata-1')!
+  const zs = sapata.perfil!.map(([z]) => z)
+  const { zAlto, zBaixo } = PISO_INCLINACAO
+  expect(Math.min(...zs)).toBeCloseTo(zBaixo - (2 * (zBaixo - zAlto)) / 6, 6)
 })
 
 test('limites de uma seção em grade = colunas × linhas', () => {

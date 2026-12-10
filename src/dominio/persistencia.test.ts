@@ -23,7 +23,7 @@ describe('carregar / salvar', () => {
     expect(localStorage.getItem(CHAVE + ':corrompido')).toBe('{quebrado')
   })
   test('versão desconhecida é tratada como corrompida', () => {
-    const bruto = JSON.stringify({ ...estadoVazio(), versao: 2 })
+    const bruto = JSON.stringify({ ...estadoVazio(), versao: 3 })
     localStorage.setItem(CHAVE, bruto)
     const r = carregar(localStorage, IDS)
     expect(r.estado).toEqual(estadoVazio())
@@ -69,7 +69,20 @@ describe('exportar / importar', () => {
     expect(importar(t, IDS).ok).toBe(false)
   })
   test('versão diferente é recusada', () => {
-    expect(importar(JSON.stringify({ ...estadoVazio(), versao: 2 }), IDS).ok).toBe(false)
+    expect(importar(JSON.stringify({ ...estadoVazio(), versao: 3 }), IDS).ok).toBe(false)
+  })
+  test('backup de outro carro é recusado quando o vagão é informado', () => {
+    const t = exportar(estadoVazio('QC-01'), '2026-12-10').texto
+    const r = importar(t, IDS, undefined, 'QC-02')
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.erro).toContain('QC-01')
+    expect(importar(t, IDS, undefined, 'QC-01').ok).toBe(true)
+  })
+  test('desvios e chapas substituídas vão e voltam no backup', () => {
+    const e = { ...definirStatus(estadoVazio(), 'A', 'substituida', '2026-12-10'),
+      desvios: { 'FUNDO-02': [{ id: 'd1', data: '2026-12-10', texto: 'Furo fora de posição' }] } }
+    const { texto, estado } = exportar(e, '2026-12-10')
+    expect(importar(texto, IDS)).toEqual({ ok: true, estado })
   })
   test('IDs desconhecidos são ignorados com aviso', () => {
     const t = JSON.stringify({ ...estadoVazio(), chapas: {
@@ -82,6 +95,24 @@ describe('exportar / importar', () => {
     if (!r.ok) return
     expect(Object.keys(r.estado.chapas).sort()).toEqual(['A', 'B'])
     expect(r.aviso).toContain('1 chapa')
+  })
+})
+
+describe('versão 1 → 2', () => {
+  const v1 = (chapas: Record<string, unknown>) => JSON.stringify({ versao: 1, carro: 'QC-01', ultimoBackup: null, chapas })
+  test('migrar recebe a versão salva; o estado sai na versão 2, sem desvios', () => {
+    localStorage.setItem(CHAVE, v1({ 'velho-A': { status: 'concluida', data: '2026-12-01', obs: '' } }))
+    const vistas: number[] = []
+    const r = carregar(localStorage, IDS, (id, versao) => { vistas.push(versao); return id.replace('velho-', '') })
+    expect(vistas).toEqual([1])
+    expect(r.estado).toMatchObject({ versao: 2, desvios: {}, chapas: { A: { status: 'concluida' } } })
+  })
+  test('cada vagão lê e grava na sua chave', () => {
+    const destino = { chave: 'outro-vagao', carro: 'QC-02' }
+    expect(carregar(localStorage, IDS, undefined, destino).estado.carro).toBe('QC-02')
+    salvar(localStorage, definirStatus(estadoVazio('QC-02'), 'A', 'concluida', '2026-12-01'), destino.chave)
+    expect(localStorage.getItem(CHAVE)).toBeNull()
+    expect(carregar(localStorage, IDS, undefined, destino).estado.chapas.A.status).toBe('concluida')
   })
 })
 

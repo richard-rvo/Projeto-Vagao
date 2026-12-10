@@ -17,7 +17,6 @@ import { CARRO, PISO_INCLINACAO, yRampa } from './estrutura'
 
 const R = (modelo: number, n: number): string[] => Array(n).fill(`P${modelo}`)
 const linha = (...partes: (string | null | (string | null)[])[]): (string | null)[] => partes.flat()
-const nulos = (n: number): null[] => Array(n).fill(null)
 
 const { comprimento: L, largura: W, altura: H } = CARRO
 const MOD = L / 3 // largura de um módulo da frente
@@ -93,21 +92,28 @@ const lados: Secao[] = [
     sub: [sub(null, 'Lado direito', matrizLado(pilhasLado(819, 822, 829, 820)))] },
 ]
 
-// Chapas de fundo (o piso inclinado): borda superior 814/815 + 4 fileiras completas de 40 +
-// fileira de baixo, com vão de 2 colunas sob a sapata (856, estrutural) de cada divisor.
-// Dividido em 3 seções nos divisores (colunas 13|14 e 27|28), como as comportas; a borda
-// superior (18 chapas) fica 6 por seção.
+// Chapas de fundo (o piso inclinado), 40 colunas (revisão 4, conferida com o desenho):
+// - borda superior: 20 chapas largas de 2 colunas cada: 812, 814 ×8, 815 ×2, 814 ×8, 812;
+// - 5 fileiras de 40; nas 2 colunas de cada calota (sob o divisor) só as 3 fileiras de cima têm
+//   chapa (6 por calota): as 2 de baixo ficam sob a calota/sapata (856, estrutural).
+// Seções: Fundo 01 = 12 colunas; Fundo 02 = calota 01 + 12 colunas + calota 02 (16); Fundo 03 = 12.
+// A chapa da borda na linha de cada divisor (capota 801) é do Fundo 02: 6 + 8 + 6 na borda.
 export const COLUNAS_PISO = 40
-export const VAOS_DIVISOR = [12, 26] // 1ª coluna (0-based) de cada vão na última fileira
+/** 1ª coluna (0-based) de cada calota; cada uma ocupa 2 colunas, com o divisor no meio. */
+export const CALOTAS = [12, 26]
+const naCalota = (c: number) => CALOTAS.some(k => c === k || c === k + 1)
+const semCalota = (l: (string | null)[]) => l.map((m, c) => (naCalota(c) ? null : m))
 const fileiraPiso = () => linha(R(808, 2), R(826, 16), R(810, 4), R(826, 16), R(808, 2))
 const PISO: (string | null)[][] = [
-  linha(R(814, 8), R(815, 2), R(814, 8)),
-  fileiraPiso(), fileiraPiso(), fileiraPiso(), fileiraPiso(),
-  linha(R(809, 2), R(827, 10), nulos(2), R(827, 4), R(811, 4), R(827, 4), nulos(2), R(827, 10), R(809, 2)),
+  linha(R(812, 1), R(814, 8), R(815, 2), R(814, 8), R(812, 1)),
+  fileiraPiso(), fileiraPiso(), fileiraPiso(),
+  semCalota(fileiraPiso()),
+  semCalota(linha(R(809, 2), R(827, 12), R(827, 4), R(811, 4), R(827, 4), R(827, 12), R(809, 2))),
 ]
-/** Limites de coluna de cada seção do fundo: [início, fim) nas fileiras de 40 e na borda de 18. */
-export const CORTES_FUNDO: { cols: [number, number]; borda: [number, number] }[] = [
-  { cols: [0, 13], borda: [0, 6] }, { cols: [13, 27], borda: [6, 12] }, { cols: [27, 40], borda: [12, 18] },
+type Corte = { cols: [number, number]; borda: [number, number] }
+/** Limites de coluna de cada seção do fundo: [início, fim) nas fileiras de 40 e na borda de 20. */
+export const CORTES_FUNDO: Corte[] = [
+  { cols: [0, 12], borda: [0, 6] }, { cols: [12, 28], borda: [6, 14] }, { cols: [28, 40], borda: [14, 20] },
 ]
 const fundos: Secao[] = CORTES_FUNDO.map(({ cols: [c0, c1], borda: [b0, b1] }, i) => ({
   id: `FUNDO-${n2(i)}`, nome: `Fundo ${n2(i)}`, grupo: 'fundo', acao: 'reparo',
@@ -116,15 +122,39 @@ const fundos: Secao[] = CORTES_FUNDO.map(({ cols: [c0, c1], borda: [b0, b1] }, i
   sub: [sub(null, `Fundo ${n2(i)}`, PISO.map((l, k) => (k === 0 ? l.slice(b0, b1) : l.slice(c0, c1))))],
 }))
 
-/** Dados salvos antes da divisão do fundo usavam PISO-L{l}-C{c} (uma seção, 40 colunas). */
-export function migrarId(id: string): string {
-  const m = id.match(/^PISO-L(\d+)-C(\d+)$/)
-  if (!m) return id
-  const l = Number(m[1]), c = Number(m[2]) - 1
-  const i = CORTES_FUNDO.findIndex(f => (l === 1 ? c < f.borda[1] : c < f.cols[1]))
-  if (i < 0) return id
+/*
+ * Migração de IDs salvos. Todos passam por uma posição global (linha 1-based; coluna 0-based na
+ * fileira de 40, ou índice na borda) e voltam a um ID atual.
+ * - PISO-L{l}-C{c}: antes da divisão do fundo (uma seção de 40 colunas, borda de 18).
+ * - FUNDO-0{n}-…, dados versao 1: cortes 13|14|13 e borda de 18 (sem as 812).
+ * A borda antiga (814 ×8, 815 ×2, 814 ×8) cabe na atual pulando a 812 da ponta (+1). Chapa que
+ * deixou de existir (fileira 5 sob as calotas) vira um ID inexistente: é descartada com aviso e
+ * cópia (persistencia.ts), nunca cai em outra chapa.
+ */
+const CORTES_V1: Corte[] = [{ cols: [0, 13], borda: [0, 6] }, { cols: [13, 27], borda: [6, 12] }, { cols: [27, 40], borda: [12, 18] }]
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+function idAtual(l: number, c: number, original: string): string {
+  if (!PISO[l - 1]?.[c]) return `REMOVIDA:${original}`
+  const i = CORTES_FUNDO.findIndex(f => c < (l === 1 ? f.borda[1] : f.cols[1]))
   const c0 = l === 1 ? CORTES_FUNDO[i].borda[0] : CORTES_FUNDO[i].cols[0]
-  return `FUNDO-${n2(i)}-L${l}-C${String(c - c0 + 1).padStart(2, '0')}`
+  return `FUNDO-${n2(i)}-L${l}-C${pad2(c - c0 + 1)}`
+}
+
+export function migrarId(id: string, versao = 2): string {
+  const p = id.match(/^PISO-L(\d+)-C(\d+)$/)
+  if (p) {
+    const l = Number(p[1]), c = Number(p[2]) - 1
+    return idAtual(l, l === 1 ? c + 1 : c, id)
+  }
+  const f = versao < 2 && id.match(/^FUNDO-0([123])-L(\d+)-C(\d+)$/)
+  if (f) {
+    const corte = CORTES_V1[Number(f[1]) - 1]
+    const l = Number(f[2])
+    const c = (l === 1 ? corte.borda[0] : corte.cols[0]) + Number(f[3]) - 1
+    return idAtual(l, l === 1 ? c + 1 : c, id)
+  }
+  return id
 }
 
 export const SECOES: Secao[] = [...comportas, ...galerias, ...lados, ...fundos]

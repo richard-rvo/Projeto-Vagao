@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { SECAO_DE, useApp } from '../app/store'
 import { registro } from '../dominio/estado'
 import type { Secao } from '../dominio/tipos'
-import { criarMateriais, todos } from './materiais'
+import { criarMateriais, criarMateriaisFora, todos } from './materiais'
 import { layoutSecao, limites, type CelulaLayout } from '../dados/layout'
 
 export const JUNTA = 0.035
@@ -21,11 +21,12 @@ export function centroLocal(s: Secao): THREE.Vector3 {
 const semRaycast = () => null
 
 const PARAFUSO = new THREE.CylinderGeometry(0.03, 0.03, 0.025, 10).rotateX(Math.PI / 2)
-const MAT_PARAFUSO = new THREE.MeshStandardMaterial({ color: '#9fe3c0', emissive: '#58d49a', emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.3 })
+// Parafusos em aço polido, com leve brilho: marcam as fixações refeitas sem usar cor de status.
+const MAT_PARAFUSO = new THREE.MeshStandardMaterial({ color: '#e6ebef', emissive: '#c9d4de', emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.22 })
 const MAX_PARAFUSOS = 4 * 220
 const tmp = new THREE.Object3D()
 
-/** Fixações acesas nas chapas reparadas do piso (diferencia reparo de troca). */
+/** Fixações refeitas nas chapas reparadas do fundo (diferencia reparo de substituição). */
 function Fixacoes({ celulas }: { celulas: CelulaLayout[] }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
@@ -82,25 +83,26 @@ function normalInterna(ax: number, ay: number, bx: number, by: number, cx: numbe
   return [nx, ny]
 }
 
-export function SecaoMalha({ secao }: { secao: Secao }) {
+/** `rastreada = false`: seção fora do vagão aberto — só forma, sem clique, sem status. */
+export function SecaoMalha({ secao, rastreada = true }: { secao: Secao; rastreada?: boolean }) {
   const layout = useMemo(() => layoutSecao(secao), [secao])
-  const mats = useMemo(() => criarMateriais(secao.acao), [secao.acao])
+  const mats = useMemo(() => (rastreada ? criarMateriais(secao.acao) : criarMateriaisFora()), [secao.acao, rastreada])
   useEffect(() => () => todos(mats).forEach(m => m.dispose()), [mats])
   const estado = useApp(s => s.estado)
   const hover = useApp(s => s.hover)
   const selecionada = useApp(s => s.selecionada)
   const nav = useApp(s => s.nav)
   const secaoInteira = nav.nivel === 'carro' && hover !== null && SECAO_DE[hover]?.id === secao.id
-  const ativa = nav.nivel !== 'secao' || nav.secaoId === secao.id
+  const ativa = rastreada && (nav.nivel !== 'secao' || nav.secaoId === secao.id)
   const raycast = ativa ? THREE.Mesh.prototype.raycast : semRaycast
-  const reparadas = useMemo(() => secao.acao === 'reparo'
-    ? layout.filter(c => registro(estado, c.id).status === 'concluida') : [], [secao.acao, layout, estado])
+  const reparadas = useMemo(() => rastreada && secao.acao === 'reparo'
+    ? layout.filter(c => registro(estado, c.id).status === 'concluida') : [], [rastreada, secao.acao, layout, estado])
 
   return (
     <group name={secao.id} position={secao.transform.pos} rotation={secao.transform.rot} userData={{ secaoId: secao.id, mats }}>
       {layout.map(c => {
-        const st = registro(estado, c.id).status
-        const destaque = secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
+        const st = rastreada ? registro(estado, c.id).status : 'pendente'
+        const destaque = rastreada && secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
         return (
           <mesh key={c.id} name={c.id} position={c.pos} geometry={geometria(c)}
             material={destaque ? mats[st].destaque : mats[st].normal}

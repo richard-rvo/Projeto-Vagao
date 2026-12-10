@@ -23,7 +23,7 @@
 
 ## Por que existe
 
-O carro tem **385 chapas de desgaste** espalhadas pela frente, pelas pontas e pelo
+O carro tem **383 chapas de desgaste** espalhadas pela frente, pelas pontas e pelo
 fundo inclinado. Muitas têm o mesmo modelo e ficam lado a lado, então uma planilha
 não diz *qual* chapa já foi feita. Aqui cada chapa física tem um lugar no modelo 3D e
 um ID próprio. Basta abrir a seção, clicar na chapa e marcar. O andamento fica claro
@@ -42,18 +42,32 @@ A navegação tem três níveis. `Esc` volta um nível em qualquer um deles.
 ![Seção Fundo 02 aberta, com a ficha de uma chapa selecionada](docs/imagens/secao-aberta.jpg)
 
 **Na ficha da chapa** você define o status, a data (preenchida com a data de hoje ao
-concluir, e editável) e uma observação livre.
+concluir, e editável) e uma observação livre. Nas chapas de fundo há um quarto status:
+**Substituída** (chapa trocada por nova em vez de reparada).
 
 **Atalhos de teclado**
 
 | Tecla | Ação |
 |---|---|
 | `1` · `2` · `3` | Marca a chapa selecionada como pendente · em andamento · concluída |
+| `4` | Marca a chapa de fundo selecionada como substituída |
 | `Esc` | Fecha a ficha ou volta um nível |
 
-**Painel lateral:** mostra o progresso geral e o de cada seção, além de busca por ID ou
-modelo (por exemplo, `831` ou `FUNDO-02-L3`) e filtros por status. Ao clicar num
-resultado, o app abre a seção e seleciona a chapa.
+**Painel lateral (à direita):** no topo, a troca entre **Modelo 3D** e **Gráficos** e os
+seletores de **vagão** e de **seção**. A seção escolhida vale nas duas páginas. Abaixo, o
+progresso geral e o de cada seção, a busca por ID ou modelo (por exemplo, `831` ou
+`FUNDO-02-L3`) e os filtros por status. Ao clicar num resultado, o app abre a seção e
+seleciona a chapa.
+
+**Página de gráficos** (`#/vagao-01/graficos`): resumo (terminadas, reparadas,
+substituídas, em andamento, pendentes, desvios), a evolução acumulada por data de
+conclusão, um cartão por seção com uma minicurva, os **desvios por bloco de trabalho**
+(registro com data, por seção) e a tabela de resultados e comentários de cada chapa.
+Com uma seção escolhida no painel, tudo se restringe a ela.
+
+**Vagões:** o **Vagão 01** acompanha todas as seções. No **Vagão 02** só entram as chapas
+de fundo (reparo ou substituição); a frente e os lados aparecem como estrutura. Cada
+vagão tem dados, backup e endereço próprios (`#/vagao-01`, `#/vagao-02`).
 
 ### Status e cores
 
@@ -62,11 +76,12 @@ resultado, o app abre a seção e seleciona a chapa.
 | Pendente | 🟠 laranja | Ainda não foi mexida (padrão) |
 | Em andamento | 🟡 âmbar | Trabalho começado |
 | Trocada | ⚪ aço claro | Concluída numa seção de **troca** |
-| Reparada | 🟢 verde-acinzentado | Concluída nas **chapas de fundo** (reparo das fixações) |
+| Reparada | 🔘 cinza metálico | Concluída nas **chapas de fundo** (reparo das fixações) |
+| Substituída | ⚫ aço escuro | Chapa de fundo trocada por nova |
 
 ## O que é acompanhado
 
-São 11 seções e 385 chapas. O número do desenho (por exemplo, `P831`) é o **modelo**
+São 11 seções e 383 chapas. O número do desenho (por exemplo, `P831`) é o **modelo**
 e se repete; cada chapa ganha um ID pela sua posição na matriz da seção.
 
 | Grupo | Seções | Chapas | Ação |
@@ -74,8 +89,14 @@ e se repete; cada chapa ganha um ID pela sua posição na matriz da seção.
 | **Frente** | Comporta 01 · 02 · 03 | 12 + 12 + 12 | troca |
 | | Galeria 01 · 02 · 03 (fileiras superior e inferior) | 24 + 23 + 24 | troca |
 | **Lados** | Lado esquerdo · Lado direito (pontas, cortadas pela rampa) | 32 + 32 | troca |
-| **Chapas de fundo** | Fundo 01 · 02 · 03 (piso inclinado, divididos nos divisores) | 70 + 74 + 70 | reparo |
-| | | **385** | |
+| **Chapas de fundo** | Fundo 01 · 02 · 03 (piso inclinado) | 66 + 80 + 66 | reparo ou substituição |
+| | | **383** | |
+
+**Chapas de fundo:** a borda superior tem 20 chapas largas (`812, 814 ×8, 815 ×2, 814 ×8,
+812`), 6 no Fundo 01, 8 no Fundo 02 (as 815 e as duas da linha da capota 801) e 6 no
+Fundo 03. Fundo 01 e 03 têm 5 fileiras × 12 colunas (808, 809, 826, 827). O Fundo 02 tem
+6 chapas acima de cada calota (2 colunas × 3 fileiras; a calota cobre as 2 de baixo) e
+5 × 12 no meio (810, 811, 826, 827).
 
 Parede longa, divisores, chassi, truques e rodas aparecem no 3D apenas como
 estrutura: não dá para clicar neles e eles não entram no progresso.
@@ -93,9 +114,12 @@ COMPORTA-02-L1-C07     GALERIA-01-SUP-L1-C03     LADO-ESQ-L3-C05     FUNDO-02-L4
 - Use **Exportar backup** com frequência: ele baixa um `.json` com todas as marcações.
   O painel avisa quando não há backup ou quando o último tem 7 dias ou mais.
 - **Importar** restaura um backup. Chapas desconhecidas são ignoradas, com aviso.
+- Cada vagão guarda os dados numa chave própria; um backup só é importado no vagão de
+  onde saiu (o app avisa se o carro for outro).
 - Quando a divisão das seções muda (por exemplo, o antigo "Piso inclinado" virou
-  Fundo 01/02/03), os IDs antigos são **migrados automaticamente** ao abrir o app ou
-  importar um backup. O conteúdo original fica guardado no navegador, na chave
+  Fundo 01/02/03, ou a revisão das calotas do fundo), os IDs antigos são **migrados
+  automaticamente** ao abrir o app ou importar um backup. Chapas que deixaram de existir
+  (as 4 da 5ª fileira sob as calotas) são descartadas com aviso. O conteúdo original fica guardado no navegador, na chave
   `reparo-vagao:v1:antes-migracao`.
 - Dados corrompidos nunca são apagados em silêncio: uma cópia fica em `:corrompido`.
 

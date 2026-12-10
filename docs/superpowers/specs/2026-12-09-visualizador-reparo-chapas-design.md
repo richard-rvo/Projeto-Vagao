@@ -229,3 +229,32 @@ Pedido do usuário: renomear "Piso inclinado" para **Chapas de fundo** e separá
 - Cada divisor aparece (meio apagado) nas duas seções vizinhas.
 - IDs `PISO-L{l}-C{c}` viram `FUNDO-0{n}-L{l}-C{c}`. Dados salvos e backups antigos são
   migrados ao carregar/importar (sem perda); o texto original fica em `:antes-migracao`.
+
+## 14. Revisão 4 (2026-12-10) — fundo conferido, substituídas, gráficos e Vagão 02
+
+Pedidos do usuário, com as decisões confirmadas na conversa:
+
+- **Borda superior do fundo:** 20 chapas largas, como no desenho: `812, 814 ×8, 815 ×2,
+  814 ×8, 812` (faltavam as duas 812 das pontas). Cada uma cobre 2 colunas. Fundo 01 =
+  812 + 814 ×5; Fundo 02 = 8 (as 815 e as duas 814 na linha da capota 801 de cada
+  divisor); Fundo 03 = 814 ×5 + 812.
+- **Calotas:** 2 colunas sob cada divisor (colunas 13–14 e 27–28). Só as 3 fileiras de
+  cima têm chapa (6 por calota, 826); a calota/sapata (856) cobre as 2 de baixo. O
+  desenho mostra 120 chapas 826 visíveis; com as escondidas atrás dos divisores, 124.
+- **Seções:** Fundo 01 = 12 colunas × 5 fileiras (66 com a borda); Fundo 02 = calota 01
+  + 12 colunas + calota 02 (80); Fundo 03 = 12 × 5 (66). Fundo = 212; carro = 383.
+- **Migração:** os dados passam a `versao: 2`. IDs do fundo da versão 1 (cortes 13|14|13,
+  borda de 18) e os `PISO-…` antigos vão para a mesma chapa física. As 4 chapas da 5ª
+  fileira sob as calotas deixaram de existir: são descartadas com aviso e cópia em
+  `:antes-limpeza`, nunca caem em outra chapa.
+- **Status Substituída** (só chapas de fundo, tecla `4`): conta como terminada. Cores:
+  reparada em cinza metálico, substituída em aço escuro (no lugar do verde); pendente
+  ficou mais alaranjada no 3D para não se confundir com o aço escuro.
+- **Painel à direita** em qualquer largura acima de 600 px, com abas Modelo 3D / Gráficos
+  e seletores (dropdown) de vagão e de seção.
+- **Página de gráficos:** resumo, evolução acumulada por data de conclusão (SVG próprio,
+  sem biblioteca), cartões por seção com minicurva, desvios por bloco de trabalho (seção),
+  com data e texto, guardados no backup, e tabela de resultados/comentários das chapas.
+- **Vagão 02:** só chapas de fundo; a frente e os lados aparecem como estrutura. Dados em
+  chave própria (`reparo-vagao-02:v1`, carro QC-02); o Vagão 01 mantém a chave original.
+  Endereços `#/vagao-01[/graficos]` e `#/vagao-02[/graficos]`.

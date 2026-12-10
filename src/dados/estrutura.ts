@@ -31,14 +31,16 @@ const cilindro = (id: string, raio: number, comp: number, pos: Vec3, rot: Vec3, 
 
 /*
  * Divisores (fotos + desenho): aleta encostada na frente, entre os módulos, com o topo
- * descendo rampa acima; sapata (856) em cunha sobre a última fileira do piso, ocupando
- * 2 colunas. Centro no limite das colunas 13|14 e 27|28 do piso (40 colunas).
+ * descendo rampa acima; calota/sapata (856) em cunha sobre as 2 últimas fileiras do piso,
+ * ocupando 2 colunas. Centro no limite das colunas 13|14 e 27|28 do piso (40 colunas), no meio
+ * das 2 colunas de cada calota (dados/secoes.ts, CALOTAS).
  */
 function divisores(): PecaEstrutura[] {
   const zf = W / 2 - 0.04 // face da frente, encostada nas comportas
   const alto = 1.75
   const fundo = zf - 1.7 // onde a aleta morre na rampa
-  const sapata = 0.75 // comprimento da sapata rampa acima
+  const { zAlto, zBaixo } = PISO_INCLINACAO
+  const sapata = (2 * (zBaixo - zAlto)) / 6 + (zf - zBaixo) // cobre as 2 fileiras de baixo (6 fileiras na rampa)
   return [13, 27].flatMap((col, i) => {
     const x = -L / 2 + col * (L / 40)
     const junto = [`FUNDO-0${i + 1}`, `FUNDO-0${i + 2}`] // fica entre duas seções do fundo

@@ -1,11 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { CHAPA_POR_ID, SECAO_DE, useApp } from '../app/store'
-import { registro } from '../dominio/estado'
-import { rotuloStatus } from '../dominio/progresso'
-import type { Status } from '../dominio/tipos'
+import { feita, registro } from '../dominio/estado'
+import { rotuloStatus, statusDa } from '../dominio/progresso'
 import { corStatus, dataBR } from './formatos'
-
-const STATUS: Status[] = ['pendente', 'em-andamento', 'concluida']
 
 function Info({ id }: { id: string }) {
   const estado = useApp(s => s.estado)
@@ -60,19 +57,20 @@ export function FichaChapa() {
         <div><div className="cid">{id}</div><div className="mu">Modelo {CHAPA_POR_ID[id].modelo} · {sec.nome}</div></div>
         <button className="fechar" aria-label="Fechar" onClick={() => selecionar(null)}>×</button>
       </div>
-      <div className="seg" role="group" aria-label="Status">
-        {STATUS.map((s, i) => (
-          <button key={s} aria-pressed={r.status === s} style={{ color: corStatus(s, sec.acao) }} onClick={() => definirStatus(id, s)}>
-            <kbd>{i + 1}</kbd> {rotuloStatus(s, sec.acao)}
+      <div className={'seg' + (statusDa(sec.acao).length > 3 ? ' quatro' : '')} role="group" aria-label="Status">
+        {statusDa(sec.acao).map((s, i) => (
+          // texto claro + ponto na cor do status: o aço escuro da substituída não serve como cor de texto
+          <button key={s} aria-pressed={r.status === s} style={{ '--c': corStatus(s, sec.acao) } as CSSProperties} onClick={() => definirStatus(id, s)}>
+            <kbd>{i + 1}</kbd> <i className="dot" style={{ background: corStatus(s, sec.acao) }} /> {rotuloStatus(s, sec.acao)}
           </button>
         ))}
       </div>
       <label htmlFor="ficha-data">Data da conclusão
-        <input id="ficha-data" type="date" min="2020-01-01" max="2099-12-31" value={r.data ?? ''} disabled={r.status !== 'concluida'}
+        <input id="ficha-data" type="date" min="2020-01-01" max="2099-12-31" value={r.data ?? ''} disabled={!feita(r.status)}
           onChange={e => e.target.value && definirData(id, e.target.value)} />
       </label>
       <label htmlFor="ficha-obs" className="col">Observação
-        <textarea id="ficha-obs" rows={2} value={r.obs} placeholder="Ex.: furo ovalizado, fixação trocada"
+        <textarea id="ficha-obs" rows={2} value={r.obs} placeholder="Ex.: furo ovalizado, fixação trocada, desvio encontrado"
           onChange={e => definirObs(id, e.target.value)} />
       </label>
     </div>

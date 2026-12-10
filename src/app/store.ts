@@ -1,21 +1,26 @@
 import { create } from 'zustand'
 import { SECOES, migrarId } from '../dados/secoes'
+import { VAGAO_POR_ID, VAGOES, type Vagao } from '../dados/vagoes'
 import { listarChapas } from '../dominio/chapas'
 import * as est from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
-import { CHAVE, carregar, exportar as exportarEstado, importar as importarEstado, salvar } from '../dominio/persistencia'
+import { carregar, exportar as exportarEstado, importar as importarEstado, salvar } from '../dominio/persistencia'
 import type { Chapa, EstadoSalvo, Secao, Status } from '../dominio/tipos'
 
+/** Todas as chapas do modelo (o Vagão 01 tem todas; os outros vagões, uma parte). */
 export const CHAPAS: Chapa[] = listarChapas(SECOES)
-export const IDS = new Set(CHAPAS.map(c => c.id))
 const SECAO_POR_ID: Record<string, Secao> = Object.fromEntries(SECOES.map(s => [s.id, s]))
 /** seção de cada chapa, por id da chapa */
 export const SECAO_DE: Record<string, Secao> = Object.fromEntries(CHAPAS.map(c => [c.id, SECAO_POR_ID[c.secaoId]]))
 export const CHAPA_POR_ID: Record<string, Chapa> = Object.fromEntries(CHAPAS.map(c => [c.id, c]))
 
+/** 'concluida' filtra todas as terminadas (reparadas/trocadas e substituídas). */
 export type Filtro = Status | 'todas'
+export type Pagina = 'modelo' | 'graficos'
 
 export interface App {
+  vagaoId: string
+  pagina: Pagina
   estado: EstadoSalvo
   nav: Nav
   selecionada: string | null
@@ -28,22 +33,43 @@ export interface App {
   definirStatus(id: string, s: Status): void
   definirData(id: string, d: string | null): void
   definirObs(id: string, o: string): void
+  adicionarDesvio(secaoId: string, data: string, texto: string): void
+  removerDesvio(secaoId: string, id: string): void
   exportar(): { nome: string; texto: string }
   importar(texto: string): boolean
   setFiltro(f: Filtro): void
   fecharAviso(): void
+  trocarVagao(id: string): void
+  irPagina(p: Pagina): void
 }
 
 function storage(): Storage | null {
   try { return window.localStorage } catch { return null }
 }
 
-const inicial = (() => {
+function carregarVagao(v: Vagao): { estado: EstadoSalvo; aviso?: string } {
   const s = storage()
-  return s ? carregar(s, IDS, migrarId) : { estado: est.estadoVazio(), aviso: 'Este navegador não permite salvar dados; exporte um backup.' }
-})()
+  return s ? carregar(s, v.ids, migrarId, v)
+    : { estado: est.estadoVazio(v.carro), aviso: 'Este navegador não permite salvar dados; exporte um backup.' }
+}
+
+/* Endereço: #/vagao-01 (modelo 3D) ou #/vagao-01/graficos. Cada vagão tem seu link. */
+function lerHash(): { vagaoId: string; pagina: Pagina } {
+  const [, v, p] = (typeof location !== 'undefined' ? location.hash : '').split('/')
+  return { vagaoId: VAGAO_POR_ID[v] ? v : VAGOES[0].id, pagina: p === 'graficos' ? 'graficos' : 'modelo' }
+}
+function escreverHash(vagaoId: string, pagina: Pagina) {
+  if (typeof history === 'undefined') return
+  const h = `#/${vagaoId}${pagina === 'graficos' ? '/graficos' : ''}`
+  if (location.hash !== h) history.replaceState(null, '', h)
+}
+
+const rota = lerHash()
+const inicial = carregarVagao(VAGAO_POR_ID[rota.vagaoId])
 
 export const useApp = create<App>((set, get) => ({
+  vagaoId: rota.vagaoId,
+  pagina: rota.pagina,
   estado: inicial.estado,
   nav: { nivel: 'geral', secaoId: null },
   selecionada: null,
@@ -60,6 +86,9 @@ export const useApp = create<App>((set, get) => ({
   definirStatus: (id, s) => set({ estado: est.definirStatus(get().estado, id, s, est.hojeISO()) }),
   definirData: (id, d) => set({ estado: est.definirData(get().estado, id, d) }),
   definirObs: (id, o) => set({ estado: est.definirObs(get().estado, id, o) }),
+  adicionarDesvio: (secaoId, data, texto) =>
+    set({ estado: est.adicionarDesvio(get().estado, secaoId, { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, data, texto }) }),
+  removerDesvio: (secaoId, id) => set({ estado: est.removerDesvio(get().estado, secaoId, id) }),
   exportar: () => {
     const hoje = est.hojeISO()
     const { texto, estado } = exportarEstado(get().estado, hoje)
@@ -67,31 +96,52 @@ export const useApp = create<App>((set, get) => ({
     return { nome: `reparo-vagao-${estado.carro}-${hoje}.json`, texto }
   },
   importar: texto => {
-    const r = importarEstado(texto, IDS, migrarId)
+    const v = vagaoAtual()
+    const r = importarEstado(texto, v.ids, migrarId, v.carro)
     if (!r.ok) { set({ aviso: r.erro }); return false }
-    set({ estado: r.estado, aviso: r.aviso ?? 'Backup importado.', selecionada: null })
+    set({ estado: r.estado, aviso: r.aviso ?? `Backup importado no ${v.nome}.`, selecionada: null })
     return true
   },
   setFiltro: f => set({ filtro: f }),
   fecharAviso: () => set({ aviso: null }),
+  trocarVagao: id => {
+    if (id === get().vagaoId || !VAGAO_POR_ID[id]) return
+    const r = carregarVagao(VAGAO_POR_ID[id])
+    set({ vagaoId: id, estado: r.estado, aviso: r.aviso ?? null, nav: { nivel: 'geral', secaoId: null },
+      selecionada: null, hover: null, filtro: 'todas' })
+  },
+  irPagina: p => { if (p !== get().pagina) set({ pagina: p, selecionada: null, hover: null }) },
 }))
 
+export const vagaoAtual = (): Vagao => VAGAO_POR_ID[useApp.getState().vagaoId]
+/** Vagão aberto (seções, chapas e IDs que entram no acompanhamento). */
+export const useVagao = (): Vagao => VAGAO_POR_ID[useApp(s => s.vagaoId)]
+
 useApp.subscribe((s, antes) => {
-  if (s.estado === antes.estado) return
+  if (s.vagaoId !== antes.vagaoId || s.pagina !== antes.pagina) escreverHash(s.vagaoId, s.pagina)
+  // trocar de vagão carrega outro estado: nada a salvar
+  if (s.estado === antes.estado || s.vagaoId !== antes.vagaoId) return
   const st = storage()
   try {
-    if (st) salvar(st, s.estado)
+    if (st) salvar(st, s.estado, VAGAO_POR_ID[s.vagaoId].chave)
   } catch {
     useApp.setState({ aviso: 'Não foi possível salvar no navegador. Exporte um backup agora.' })
   }
 })
 
-// Outra aba salvou: recarrega daqui em vez de sobrescrever as marcações dela no próximo save.
-if (typeof window !== 'undefined')
+if (typeof window !== 'undefined') {
+  escreverHash(rota.vagaoId, rota.pagina)
+  // Outra aba salvou este vagão: recarrega daqui em vez de sobrescrever as marcações dela no próximo save.
   window.addEventListener('storage', e => {
-    if (e.key !== CHAVE) return
-    const st = storage()
-    if (!st) return
-    const r = carregar(st, IDS, migrarId)
+    const v = vagaoAtual()
+    if (e.key !== v.chave) return
+    const r = carregarVagao(v)
     useApp.setState({ estado: r.estado, aviso: r.aviso ?? 'Os dados foram atualizados em outra aba; esta tela foi recarregada.' })
   })
+  // Link colado ou voltar/avançar do navegador
+  window.addEventListener('hashchange', () => {
+    const h = lerHash()
+    useApp.getState().trocarVagao(h.vagaoId)
+    useApp.getState().irPagina(h.pagina)
+  })
+}

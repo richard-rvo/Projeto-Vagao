@@ -1,4 +1,5 @@
-export type Status = 'pendente' | 'em-andamento' | 'concluida'
+/** concluida = reparada (fundo) ou trocada (frente/lados); substituida = chapa de fundo trocada por nova. */
+export type Status = 'pendente' | 'em-andamento' | 'concluida' | 'substituida'
 export type Acao = 'troca' | 'reparo'
 export type Grupo = 'frente' | 'lados' | 'fundo'
 export type Vec3 = [number, number, number]
@@ -44,9 +45,22 @@ export interface RegistroChapa {
   obs: string
 }
 
+/** Desvio anotado num bloco de trabalho (uma seção): o que fugiu do planejado. */
+export interface Desvio {
+  id: string
+  data: string
+  texto: string
+}
+
+/**
+ * versao 2: fundo com a borda de 20 chapas (812 nas pontas) e calotas de 2 colunas no Fundo 02.
+ * Dados versao 1 têm os IDs do fundo migrados ao carregar (dados/secoes.ts, migrarId).
+ */
 export interface EstadoSalvo {
-  versao: 1
+  versao: 2
   carro: string
   chapas: Record<string, RegistroChapa>
+  /** desvios por seção (bloco de trabalho), mais antigos primeiro */
+  desvios: Record<string, Desvio[]>
   ultimoBackup: string | null
 }

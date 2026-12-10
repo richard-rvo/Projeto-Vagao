@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useApp } from '../app/store'
 import * as THREE from 'three'
 import { SECOES } from '../dados/secoes'
+import { feita } from '../dominio/estado'
 import { assentar } from './animacoes'
 import { Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCamera'
 
@@ -12,7 +13,9 @@ export function Efeitos() {
   useEffect(() => useApp.subscribe((s, antes) => {
     if (s.estado === antes.estado || reduzMovimento()) return
     for (const [id, r] of Object.entries(s.estado.chapas)) {
-      if (r.status !== 'concluida' || antes.estado.chapas[id]?.status === 'concluida') continue
+      if (s.vagaoId !== antes.vagaoId) return // outro vagão carregado: nada foi concluído agora
+      const era = antes.estado.chapas[id]?.status
+      if (!feita(r.status) || (era && feita(era))) continue
       const m = scene.getObjectByName(id)
       if (!m) continue
       const secaoId = m.userData.secaoId as string

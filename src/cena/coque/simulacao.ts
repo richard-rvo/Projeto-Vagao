@@ -42,7 +42,7 @@ function noDivisor(x: number, y: number, z: number): boolean {
   const zf = W / 2 - 0.04
   return DIVISORES_X.some(xd =>
     (Math.abs(x - xd) < 0.24 && z > zf - 1.85 && y < 1.85) ||
-    (Math.abs(x - xd) < 0.5 && z > zf - 0.85 && y < yRampa(z) + 0.6))
+    (Math.abs(x - xd) < 0.5 && z > zf - 1.5 && y < yRampa(z) + 0.6))
 }
 
 export interface Carga {
