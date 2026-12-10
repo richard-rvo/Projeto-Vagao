@@ -258,3 +258,18 @@ Pedidos do usuário, com as decisões confirmadas na conversa:
 - **Vagão 02:** só chapas de fundo; a frente e os lados aparecem como estrutura. Dados em
   chave própria (`reparo-vagao-02:v1`, carro QC-02); o Vagão 01 mantém a chave original.
   Endereços `#/vagao-01[/graficos]` e `#/vagao-02[/graficos]`.
+
+## 15. Revisão 5 (2026-12-10) — vagões lado a lado e histórico diário
+
+- **Vagões lado a lado** (opção escolhida pelo usuário entre "trilhos paralelos" e
+  "engatados no mesmo trilho"): cada vagão tem um `z` na cena (`dados/vagoes.ts`,
+  trilhos a 7 m entre centros). O vagão aberto é o interativo (seções, ficha, processo do
+  coque); o outro mostra o andamento salvo dele (`outros` no store) sem nomes de objeto
+  nem destaque, e um clique nele abre esse vagão já aproximado. Só aparece na vista
+  geral: aproximando, ficaria entre a câmera e o vagão aberto. Etiquetas com nome e % de
+  cada vagão na vista geral.
+- **Histórico diário** na página de gráficos: agrupa as chapas terminadas pela data de
+  conclusão (sem mudar o formato salvo), do dia mais recente ao mais antigo, com
+  substituídas, reparadas, trocadas, total do dia, acumulado e as chapas do dia. Filtro
+  "Só substituídas" e CSV (`;`, UTF-8 com BOM, uma linha por chapa, ordem cronológica).
+  Limite conhecido: uma chapa que volta a pendente sai do dia dela.

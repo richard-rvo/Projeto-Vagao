@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { SECAO_DE, useApp } from '../app/store'
 import { registro } from '../dominio/estado'
-import type { Secao } from '../dominio/tipos'
+import type { EstadoSalvo, Secao } from '../dominio/tipos'
 import { criarMateriais, criarMateriaisFora, todos } from './materiais'
 import { layoutSecao, limites, type CelulaLayout } from '../dados/layout'
 
@@ -83,30 +83,37 @@ function normalInterna(ax: number, ay: number, bx: number, by: number, cx: numbe
   return [nx, ny]
 }
 
-/** `rastreada = false`: seção fora do vagão aberto — só forma, sem clique, sem status. */
-export function SecaoMalha({ secao, rastreada = true }: { secao: Secao; rastreada?: boolean }) {
+/**
+ * `rastreada = false`: seção fora do escopo do vagão — só forma, sem clique, sem status.
+ * `estado`: vagão ao lado (não é o aberto) — mostra as cores desse estado, sem nomes nem
+ * destaque (os nomes ficam com o vagão aberto, que a câmera e os efeitos procuram pelo nome).
+ */
+export function SecaoMalha({ secao, rastreada = true, estado: estadoFixo }: { secao: Secao; rastreada?: boolean; estado?: EstadoSalvo }) {
+  const passiva = estadoFixo !== undefined
   const layout = useMemo(() => layoutSecao(secao), [secao])
   const mats = useMemo(() => (rastreada ? criarMateriais(secao.acao) : criarMateriaisFora()), [secao.acao, rastreada])
   useEffect(() => () => todos(mats).forEach(m => m.dispose()), [mats])
-  const estado = useApp(s => s.estado)
+  const estadoAberto = useApp(s => s.estado)
+  const estado = estadoFixo ?? estadoAberto
   const hover = useApp(s => s.hover)
   const selecionada = useApp(s => s.selecionada)
   const nav = useApp(s => s.nav)
-  const secaoInteira = nav.nivel === 'carro' && hover !== null && SECAO_DE[hover]?.id === secao.id
-  const ativa = rastreada && (nav.nivel !== 'secao' || nav.secaoId === secao.id)
+  const secaoInteira = !passiva && nav.nivel === 'carro' && hover !== null && SECAO_DE[hover]?.id === secao.id
+  const ativa = passiva || (rastreada && (nav.nivel !== 'secao' || nav.secaoId === secao.id))
   const raycast = ativa ? THREE.Mesh.prototype.raycast : semRaycast
   const reparadas = useMemo(() => rastreada && secao.acao === 'reparo'
     ? layout.filter(c => registro(estado, c.id).status === 'concluida') : [], [rastreada, secao.acao, layout, estado])
 
   return (
-    <group name={secao.id} position={secao.transform.pos} rotation={secao.transform.rot} userData={{ secaoId: secao.id, mats }}>
+    <group name={passiva ? undefined : secao.id} position={secao.transform.pos} rotation={secao.transform.rot}
+      userData={passiva ? {} : { secaoId: secao.id, mats }}>
       {layout.map(c => {
         const st = rastreada ? registro(estado, c.id).status : 'pendente'
-        const destaque = rastreada && secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id))
+        const destaque = !passiva && (rastreada && secaoInteira || (nav.nivel === 'secao' && (hover === c.id || selecionada === c.id)))
         return (
-          <mesh key={c.id} name={c.id} position={c.pos} geometry={geometria(c)}
+          <mesh key={c.id} name={passiva ? undefined : c.id} position={c.pos} geometry={geometria(c)}
             material={destaque ? mats[st].destaque : mats[st].normal}
-            castShadow receiveShadow raycast={raycast} userData={{ chapaId: c.id, secaoId: secao.id }} />
+            castShadow receiveShadow raycast={raycast} userData={passiva ? {} : { chapaId: c.id, secaoId: secao.id }} />
         )
       })}
       {secao.acao === 'reparo' && <Fixacoes celulas={reparadas} />}

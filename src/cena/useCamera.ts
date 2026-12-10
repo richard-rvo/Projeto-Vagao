@@ -21,17 +21,17 @@ export const Z_ABERTA = 0.1
 /** Cliques são ignorados enquanto a câmera se move (evita pular níveis com cliques repetidos). */
 export const emTransicao = () => transicao !== null
 
-const VISTAS = {
-  geral: { pos: new THREE.Vector3(17, 10, 19), alvo: new THREE.Vector3(0, 0.8, 0) },
-  carro: { pos: new THREE.Vector3(10, 8.5, 15), alvo: new THREE.Vector3(0, 1.1, 0) },
-}
+// geral: os dois vagões lado a lado (trilhos em z = ±3,5), mirando o meio deles.
+// carro: relativa ao centro do vagão aberto (somada ao z dele).
+export const VISTA_GERAL = { pos: new THREE.Vector3(19, 13.5, 25), alvo: new THREE.Vector3(0, 0.6, 0) }
+const VISTA_CARRO = { pos: new THREE.Vector3(10, 8.5, 15), alvo: new THREE.Vector3(0, 1.1, 0) }
 
 export function dimensoes(s: Secao) {
   const b = limites(s)
   return { larg: b.x1 - b.x0, alt: b.y1 - b.y0 }
 }
 
-/** Centro e normal (para fora) da seção no sistema do carro. */
+/** Centro e normal (para fora) da seção no sistema do carro (some o z do vagão para a cena). */
 export function quadroSecao(s: Secao) {
   const o = new THREE.Object3D()
   o.position.set(...s.transform.pos)
@@ -40,8 +40,9 @@ export function quadroSecao(s: Secao) {
   return { centro: o.localToWorld(centroLocal(s)), normal: new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion) }
 }
 
-function vistaSecao(s: Secao, cam: THREE.PerspectiveCamera) {
+function vistaSecao(s: Secao, cam: THREE.PerspectiveCamera, z: number) {
   const { centro, normal } = quadroSecao(s)
+  centro.z += z
   const { larg, alt } = dimensoes(s)
   const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
   const d = Math.max(alt / 2 / tf, larg / 2 / (tf * cam.aspect)) * 1.18 + 0.6
@@ -51,7 +52,8 @@ function vistaSecao(s: Secao, cam: THREE.PerspectiveCamera) {
   return { pos, alvo: centro }
 }
 
-export function useCamera(nav: Nav) {
+/** `z`: posição do vagão aberto na cena (dados/vagoes.ts). */
+export function useCamera(nav: Nav, z: number) {
   const camera = useThree(s => s.camera) as THREE.PerspectiveCamera
   const controls = useThree(s => s.controls) as unknown as OrbitImpl | null
   const scene = useThree(s => s.scene)
@@ -62,8 +64,10 @@ export function useCamera(nav: Nav) {
     const reduz = reduzMovimento()
     const dur = (x: number) => (reduz ? 0.2 : x)
     const secao = nav.nivel === 'secao' ? SECOES.find(s => s.id === nav.secaoId) ?? null : null
-    const v = secao ? vistaSecao(secao, camera) : VISTAS[nav.nivel === 'carro' ? 'carro' : 'geral']
-
+    const desloca = new THREE.Vector3(0, 0, z)
+    const v = secao ? vistaSecao(secao, camera, z)
+      : nav.nivel === 'carro' ? { pos: VISTA_CARRO.pos.clone().add(desloca), alvo: VISTA_CARRO.alvo.clone().add(desloca) }
+      : VISTA_GERAL
     transicao?.kill()
     controls.autoRotate = false
     controls.enabled = false
@@ -98,5 +102,5 @@ export function useCamera(nav: Nav) {
     if (secao && aberta.current !== secao.id) abrirFechar(secao.id, Z_ABERTA, 0.004)
     aberta.current = secao?.id ?? null
     secaoAberta = aberta.current
-  }, [nav, camera, controls, scene])
+  }, [nav, z, camera, controls, scene])
 }

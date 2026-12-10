@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CHAPA_POR_ID, SECAO_DE, useApp, useVagao } from '../app/store'
 import { feita, hojeISO, registro } from '../dominio/estado'
+import { csv, historicoDiario } from '../dominio/historico'
 import { evolucao, progresso, rotuloStatus } from '../dominio/progresso'
 import type { Acao, Chapa, EstadoSalvo, Secao, Status } from '../dominio/tipos'
 import { Avisos } from './Avisos'
@@ -56,6 +57,8 @@ export function Graficos() {
         </div>
         <GraficoEvolucao pontos={pontos} total={p.total} rotulo={`Evolução de ${nomeEscopo}`} />
       </section>
+
+      <Historico chapas={chapas} mostrarSecao={!secao} nomeEscopo={nomeEscopo} />
 
       {!secao && <PorSecao />}
 
@@ -164,6 +167,118 @@ function Desvios({ secoes }: { secoes: Secao[] }) {
   )
 }
 
+/** Abre a chapa no Modelo 3D, com a seção dela aberta e a ficha selecionada. */
+function abrirNo3D(id: string) {
+  const st = useApp.getState()
+  st.irPagina('modelo')
+  st.enviar({ tipo: 'irPara', secaoId: SECAO_DE[id].id })
+  st.selecionar(id)
+}
+
+function baixar(nome: string, texto: string, tipo: string) {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nome
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const ORDEM: Status[] = ['substituida', 'concluida']
+
+/**
+ * Histórico diário: uma linha por dia com as chapas terminadas naquele dia (substituídas,
+ * reparadas, trocadas) e o acumulado. Baixa como CSV para planilha.
+ */
+function Historico({ chapas, mostrarSecao, nomeEscopo }: { chapas: Chapa[]; mostrarSecao: boolean; nomeEscopo: string }) {
+  const vagao = useVagao()
+  const estado = useApp(s => s.estado)
+  const [soSubst, setSoSubst] = useState(false)
+  const reparo = chapas.some(c => SECAO_DE[c.id].acao === 'reparo')
+  const troca = chapas.some(c => SECAO_DE[c.id].acao === 'troca')
+  const filtrar = soSubst && reparo
+  const dias = useMemo(() => {
+    const ds = historicoDiario(chapas, estado)
+      .map(d => ({ ...d, itens: (filtrar ? d.itens.filter(i => i.status === 'substituida') : d.itens)
+        .sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status)) }))
+      .filter(d => d.itens.length)
+    let acumulado = ds.reduce((n, d) => n + d.itens.length, 0)
+    return ds.map(d => { const r = { ...d, acumulado }; acumulado -= d.itens.length; return r })
+  }, [chapas, estado, filtrar])
+  const conta = (itens: (typeof dias)[number]['itens'], st: Status, acao: Acao) =>
+    itens.filter(i => i.status === st && SECAO_DE[i.chapa.id].acao === acao).length
+
+  const baixarCSV = () => {
+    const linhas: (string | number)[][] = [['Data', 'Chapa', 'Seção', 'Modelo', 'Resultado', 'Comentário']]
+    for (const d of [...dias].reverse())
+      for (const { chapa, status } of d.itens) {
+        const sec = SECAO_DE[chapa.id]
+        linhas.push([dataBR(d.data), chapa.id, sec.nome, chapa.modelo, rotuloStatus(status, sec.acao), registro(estado, chapa.id).obs])
+      }
+    const escopo = nomeEscopo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    // BOM: o Excel abre o UTF-8 com os acentos certos
+    baixar(`historico-${vagao.carro}-${escopo}-${hojeISO()}.csv`, '\ufeff' + csv(linhas), 'text/csv;charset=utf-8')
+  }
+
+  return (
+    <section className="painel-g">
+      <div className="cab-g">
+        <h2>Histórico diário · {nomeEscopo}</h2>
+        <div className="acoes-g">
+          {reparo && <label className="chk"><input type="checkbox" checked={soSubst} onChange={e => setSoSubst(e.target.checked)} /> Só substituídas</label>}
+          <button className="btn" onClick={baixarCSV} disabled={!dias.length}>Baixar CSV</button>
+        </div>
+      </div>
+      {dias.length === 0 ? (
+        <div className="vazio">{filtrar ? 'Nenhuma chapa substituída ainda.' : 'Nenhuma chapa terminada ainda.'} O histórico usa a data de conclusão marcada na ficha de cada chapa.</div>
+      ) : (
+        <div className="tabela-rolagem">
+          <table className="tabela historico">
+            <thead>
+              <tr>
+                <th>Data</th>
+                {reparo && !filtrar && <th className="num">Substituídas</th>}
+                {reparo && !filtrar && <th className="num">Reparadas</th>}
+                {troca && !filtrar && <th className="num">Trocadas</th>}
+                <th className="num">{filtrar ? 'Substituídas no dia' : 'No dia'}</th>
+                <th className="num">Acumulado</th>
+                <th>Chapas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dias.map(d => (
+                <tr key={d.data}>
+                  <td className="num">{dataBR(d.data)}</td>
+                  {reparo && !filtrar && <td className="num">{conta(d.itens, 'substituida', 'reparo')}</td>}
+                  {reparo && !filtrar && <td className="num">{conta(d.itens, 'concluida', 'reparo')}</td>}
+                  {troca && !filtrar && <td className="num">{conta(d.itens, 'concluida', 'troca')}</td>}
+                  <td className="num"><b>{d.itens.length}</b></td>
+                  <td className="num">{d.acumulado}</td>
+                  <td>
+                    <ul className="chips">
+                      {d.itens.map(({ chapa, status }) => {
+                        const sec = SECAO_DE[chapa.id]
+                        return (
+                          <li key={chapa.id}>
+                            <button className="chip" onClick={() => abrirNo3D(chapa.id)}
+                              title={`${rotuloStatus(status, sec.acao)}${mostrarSecao ? ` · ${sec.nome}` : ''} · ${chapa.modelo} — abrir no Modelo 3D`}>
+                              <i className="dot" style={{ background: corStatus(status, sec.acao) }} />{chapa.id}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Resultado e comentário de cada chapa (observação da ficha). Clique na chapa abre no 3D. */
 function Comentarios({ chapas, mostrarSecao }: { chapas: Chapa[]; mostrarSecao: boolean }) {
   const estado = useApp(s => s.estado)
@@ -172,13 +287,6 @@ function Comentarios({ chapas, mostrarSecao }: { chapas: Chapa[]; mostrarSecao: 
     const r = registro(estado, c.id)
     return r.obs.trim() || (todas && r.status !== 'pendente')
   })
-  const abrir = (id: string) => {
-    const st = useApp.getState()
-    st.irPagina('modelo')
-    st.enviar({ tipo: 'irPara', secaoId: SECAO_DE[id].id })
-    st.selecionar(id)
-  }
-
   return (
     <section className="painel-g">
       <div className="cab-g">
@@ -197,7 +305,7 @@ function Comentarios({ chapas, mostrarSecao }: { chapas: Chapa[]; mostrarSecao: 
                 const sec = SECAO_DE[c.id]
                 return (
                   <tr key={c.id}>
-                    <td><button className="link" onClick={() => abrir(c.id)}>{c.id}</button></td>
+                    <td><button className="link" onClick={() => abrirNo3D(c.id)}>{c.id}</button></td>
                     {mostrarSecao && <td>{sec.nome}</td>}
                     <td>{CHAPA_POR_ID[c.id].modelo}</td>
                     <td><span className="st"><i className="dot" style={{ background: corStatus(r.status, sec.acao) }} />{rotuloStatus(r.status, sec.acao)}</span></td>

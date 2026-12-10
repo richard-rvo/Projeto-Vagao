@@ -27,6 +27,10 @@ export interface App {
   hover: string | null
   filtro: Filtro
   aviso: string | null
+  /** estado salvo dos outros vagões (os que aparecem ao lado na cena, só para ver) */
+  outros: Record<string, EstadoSalvo>
+  /** vagão de fora sob o mouse, na cena */
+  hoverVagao: string | null
   enviar(ev: EventoNav): void
   selecionar(id: string | null): void
   setHover(id: string | null): void
@@ -40,6 +44,9 @@ export interface App {
   setFiltro(f: Filtro): void
   fecharAviso(): void
   trocarVagao(id: string): void
+  /** troca para o vagão e já aproxima a câmera dele (clique no vagão ao lado) */
+  abrirVagao(id: string): void
+  setHoverVagao(id: string | null): void
   irPagina(p: Pagina): void
 }
 
@@ -66,6 +73,8 @@ function escreverHash(vagaoId: string, pagina: Pagina) {
 
 const rota = lerHash()
 const inicial = carregarVagao(VAGAO_POR_ID[rota.vagaoId])
+const carregarOutros = (ativo: string) =>
+  Object.fromEntries(VAGOES.filter(v => v.id !== ativo).map(v => [v.id, carregarVagao(v).estado]))
 
 export const useApp = create<App>((set, get) => ({
   vagaoId: rota.vagaoId,
@@ -76,6 +85,8 @@ export const useApp = create<App>((set, get) => ({
   hover: null,
   filtro: 'todas',
   aviso: inicial.aviso ?? null,
+  outros: carregarOutros(rota.vagaoId),
+  hoverVagao: null,
   enviar: ev => {
     const nav = navegar(get().nav, ev)
     if (nav === get().nav) return
@@ -107,9 +118,16 @@ export const useApp = create<App>((set, get) => ({
   trocarVagao: id => {
     if (id === get().vagaoId || !VAGAO_POR_ID[id]) return
     const r = carregarVagao(VAGAO_POR_ID[id])
-    set({ vagaoId: id, estado: r.estado, aviso: r.aviso ?? null, nav: { nivel: 'geral', secaoId: null },
-      selecionada: null, hover: null, filtro: 'todas' })
+    // o vagão que sai continua na cena, ao lado, com o estado que estava na memória
+    const { [id]: _, ...outros } = { ...get().outros, [get().vagaoId]: get().estado }
+    set({ vagaoId: id, estado: r.estado, outros, aviso: r.aviso ?? null, nav: { nivel: 'geral', secaoId: null },
+      selecionada: null, hover: null, hoverVagao: null, filtro: 'todas' })
   },
+  abrirVagao: id => {
+    get().trocarVagao(id)
+    get().enviar({ tipo: 'clicarCarro' })
+  },
+  setHoverVagao: id => { if (get().hoverVagao !== id) set({ hoverVagao: id }) },
   irPagina: p => { if (p !== get().pagina) set({ pagina: p, selecionada: null, hover: null }) },
 }))
 
@@ -134,6 +152,8 @@ if (typeof window !== 'undefined') {
   // Outra aba salvou este vagão: recarrega daqui em vez de sobrescrever as marcações dela no próximo save.
   window.addEventListener('storage', e => {
     const v = vagaoAtual()
+    const outro = VAGOES.find(o => o.id !== v.id && o.chave === e.key)
+    if (outro) useApp.setState(s => ({ outros: { ...s.outros, [outro.id]: carregarVagao(outro).estado } }))
     if (e.key !== v.chave) return
     const r = carregarVagao(v)
     useApp.setState({ estado: r.estado, aviso: r.aviso ?? 'Os dados foram atualizados em outra aba; esta tela foi recarregada.' })

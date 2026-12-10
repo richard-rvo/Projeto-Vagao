@@ -2,7 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { useApp } from '../app/store'
 import * as THREE from 'three'
+import { CARRO } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
+import { VAGAO_POR_ID, VAGOES } from '../dados/vagoes'
 import { feita } from '../dominio/estado'
 import { assentar } from './animacoes'
 import { Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCamera'
@@ -25,10 +27,13 @@ export function Efeitos() {
   return null
 }
 
+// etiquetas das seções: no sistema do carro (soma-se o z do vagão aberto)
 const pontos = SECOES.map(s => {
   const { centro, normal } = quadroSecao(s)
-  return { id: s.id, p: centro.addScaledVector(normal, 0.45) }
+  return { id: s.id, p: centro.addScaledVector(normal, 0.45), doVagao: true }
 })
+// nome de cada vagão, acima do centro dele (já na cena)
+const pontosVagoes = VAGOES.map(vg => ({ id: vg.id, p: new THREE.Vector3(0, CARRO.altura + 1.3, vg.z), doVagao: false }))
 const v = new THREE.Vector3()
 
 /** Escreve, a cada quadro, a posição na tela das etiquetas DOM (ui/Etiquetas.tsx). */
@@ -36,10 +41,13 @@ export function ProjetarEtiquetas() {
   const camera = useThree(s => s.camera)
   const size = useThree(s => s.size)
   useFrame(() => {
-    for (const { id, p } of pontos) {
+    const z = VAGAO_POR_ID[useApp.getState().vagaoId].z
+    for (const { id, p, doVagao } of [...pontos, ...pontosVagoes]) {
       const el = document.getElementById(`tag-${id}`)
       if (!el) continue
-      v.copy(p).project(camera)
+      v.copy(p)
+      if (doVagao) v.z += z
+      v.project(camera)
       const atras = v.z > 1
       el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -50%)`
       el.style.visibility = atras ? 'hidden' : ''

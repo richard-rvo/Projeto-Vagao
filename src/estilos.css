@@ -75,6 +75,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag.vis{opacity:1}
 .tag b{font:700 15px "Barlow Condensed",sans-serif;margin-left:6px;color:var(--ye)}
 .tag.on{border-color:var(--ye)}
+.tag-vagao{font:600 15px Barlow,sans-serif;padding:5px 10px;display:flex;align-items:baseline;gap:0}
+.tag-vagao small{font:500 12px Barlow,sans-serif;color:var(--mu);margin-left:8px}
+.tag-vagao.atual{border-left:3px solid var(--ye)}
 @media(prefers-reduced-motion:reduce){.tag{transition:none}}
 .processo{margin-left:auto;display:flex;gap:8px;align-items:center}
 .btn.quente{border-color:#a8461c;background:linear-gradient(#3a1c10,#2a150c);color:#ffd2b0}
@@ -154,4 +157,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabela .obs-cel{min-width:220px;overflow-wrap:anywhere}
 .link{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:#4a525a;text-underline-offset:3px;font:600 14px Barlow,sans-serif;white-space:nowrap}
 .link:hover{text-decoration-color:var(--ye)}
+.acoes-g{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.historico td{vertical-align:middle}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px;min-width:260px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#1a1d21;border:1px solid var(--ln);border-radius:5px;padding:2px 7px;color:var(--ink);font:500 12.5px Barlow,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.chip .dot{width:8px;height:8px}
+.chip:hover{border-color:var(--ye)}
+.chip:focus-visible{outline:2px solid var(--ye);outline-offset:2px}
 @media(max-width:600px){.pagina-graficos{padding:16px}.kpi.heroi{grid-column:1/-1}}

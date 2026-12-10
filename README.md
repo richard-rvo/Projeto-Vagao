@@ -61,13 +61,19 @@ seleciona a chapa.
 
 **Página de gráficos** (`#/vagao-01/graficos`): resumo (terminadas, reparadas,
 substituídas, em andamento, pendentes, desvios), a evolução acumulada por data de
-conclusão, um cartão por seção com uma minicurva, os **desvios por bloco de trabalho**
-(registro com data, por seção) e a tabela de resultados e comentários de cada chapa.
-Com uma seção escolhida no painel, tudo se restringe a ela.
+conclusão, o **histórico diário** (uma linha por dia com as chapas substituídas,
+reparadas e trocadas naquele dia e o acumulado; filtro "Só substituídas"; **Baixar CSV**
+para planilha), um cartão por seção com uma minicurva, os **desvios por bloco de
+trabalho** (registro com data, por seção) e a tabela de resultados e comentários de cada
+chapa. Com uma seção escolhida no painel, tudo se restringe a ela. Nas tabelas, clicar
+numa chapa abre ela no Modelo 3D.
 
 **Vagões:** o **Vagão 01** acompanha todas as seções. No **Vagão 02** só entram as chapas
 de fundo (reparo ou substituição); a frente e os lados aparecem como estrutura. Cada
-vagão tem dados, backup e endereço próprios (`#/vagao-01`, `#/vagao-02`).
+vagão tem dados, backup e endereço próprios (`#/vagao-01`, `#/vagao-02`). Na vista
+geral os dois aparecem lado a lado, em trilhos paralelos, cada um com seu nome e %; o
+aberto é o interativo e clicar no outro abre esse vagão. Ao aproximar, só o aberto fica
+na cena.
 
 ### Status e cores
 

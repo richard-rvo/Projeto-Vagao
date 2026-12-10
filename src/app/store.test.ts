@@ -51,3 +51,27 @@ test('Vagão 02 só acompanha as chapas de fundo e recusa backup do Vagão 01', 
   expect(useApp.getState().importar(texto)).toBe(false)
   expect(useApp.getState().aviso).toContain('QC-01')
 })
+
+test('o vagão ao lado aparece com o estado dele, e clicar nele abre o vagão', () => {
+  const id = 'FUNDO-01-L3-C04'
+  const st = () => useApp.getState()
+  st().trocarVagao('vagao-01')
+  st().definirStatus(id, 'substituida')
+  expect(Object.keys(st().outros)).toEqual(['vagao-02'])
+  st().abrirVagao('vagao-02')
+  expect(st().vagaoId).toBe('vagao-02')
+  expect(st().nav).toEqual({ nivel: 'carro', secaoId: null })
+  expect(Object.keys(st().outros)).toEqual(['vagao-01'])
+  expect(st().outros['vagao-01'].chapas[id].status).toBe('substituida')
+  st().trocarVagao('vagao-01')
+})
+
+test('outra aba salvou o vagão ao lado: as cores dele atualizam', () => {
+  useApp.getState().trocarVagao('vagao-01')
+  const id = 'FUNDO-03-L1-C01'
+  const novo = JSON.stringify({ versao: 2, carro: 'QC-02', ultimoBackup: null, desvios: {}, chapas: { [id]: { status: 'concluida', data: '2026-12-09', obs: '' } } })
+  localStorage.setItem('reparo-vagao-02:v1', novo)
+  window.dispatchEvent(new StorageEvent('storage', { key: 'reparo-vagao-02:v1', newValue: novo }))
+  expect(useApp.getState().outros['vagao-02'].chapas[id].status).toBe('concluida')
+  expect(useApp.getState().estado.carro).toBe('QC-01')
+})
