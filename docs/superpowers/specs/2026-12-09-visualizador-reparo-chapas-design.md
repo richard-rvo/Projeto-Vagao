@@ -273,3 +273,14 @@ Pedidos do usuário, com as decisões confirmadas na conversa:
   substituídas, reparadas, trocadas, total do dia, acumulado e as chapas do dia. Filtro
   "Só substituídas" e CSV (`;`, UTF-8 com BOM, uma linha por chapa, ordem cronológica).
   Limite conhecido: uma chapa que volta a pendente sai do dia dela.
+
+## 16. Revisão 6 (2026-12-10) — seções ligadas por vagão
+
+- Demanda: reparar também as chapas laterais do Vagão 02. Decisão do usuário: só um
+  interruptor liga/desliga por seção (o tipo de serviço continua o da seção: lados são
+  troca, fundo é reparo).
+- A lista de seções ligadas fica no estado de cada vagão (`secoes`, opcional; ausente =
+  padrão do vagão em `dados/vagoes.ts`) e vai no backup. Não desliga a última seção.
+- Desligar não apaga nada: os dados de todos os vagões aceitam todas as chapas do modelo,
+  então as marcações de uma seção desligada continuam salvas e voltam ao religar.
+  Desligar a seção aberta volta para a vista do carro.

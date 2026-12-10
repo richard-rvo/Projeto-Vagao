@@ -24,6 +24,13 @@ function lerDesvios(bruto: unknown): Record<string, Desvio[]> {
   return out
 }
 
+/** Lista de seções ligadas: só textos, sem repetição; vazia ou inválida = usar o padrão do vagão. */
+function lerSecoes(bruto: unknown): string[] | undefined {
+  if (!Array.isArray(bruto)) return undefined
+  const ids = [...new Set(bruto.filter((x): x is string => typeof x === 'string'))]
+  return ids.length ? ids : undefined
+}
+
 function validar(bruto: unknown, ids: Set<string>, migrar: Migrar): Validacao {
   if (!bruto || typeof bruto !== 'object') return { ok: false, erro: 'O arquivo não contém um backup válido.' }
   const o = bruto as Record<string, unknown>
@@ -52,6 +59,8 @@ function validar(bruto: unknown, ids: Set<string>, migrar: Migrar): Validacao {
   }
   const ultimoBackup = typeof o.ultimoBackup === 'string' && dataValida(o.ultimoBackup) ? o.ultimoBackup : null
   const estado: EstadoSalvo = { versao: 2, carro: o.carro, chapas, desvios: lerDesvios(o.desvios), ultimoBackup }
+  const secoes = lerSecoes(o.secoes)
+  if (secoes) estado.secoes = secoes
   return { ok: true, estado, desconhecidas, datasInvalidas, migradas }
 }
 

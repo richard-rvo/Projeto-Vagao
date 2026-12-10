@@ -1,7 +1,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useApp, useVagao } from '../app/store'
-import type { Vagao } from '../dados/vagoes'
+import { vagaoAberto, type Vagao } from '../dados/vagoes'
 import { ESTRUTURA, type PecaEstrutura } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
 import { Efeitos, ProjetarEtiquetas } from './Efeitos'
@@ -91,6 +91,7 @@ export function CarroParado({ vagao }: { vagao: Vagao }) {
   const estado = useApp(s => s.outros[vagao.id])
   const nivel = useApp(s => s.nav.nivel)
   if (!estado || nivel !== 'geral') return null
+  const { secoes } = vagaoAberto(vagao, estado)
 
   const mover = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -112,7 +113,7 @@ export function CarroParado({ vagao }: { vagao: Vagao }) {
   return (
     <group name={`parado-${vagao.id}`} position-z={vagao.z} onPointerMove={mover} onPointerOut={sair} onClick={clicar}>
       <Estrutura parado />
-      {SECOES.map(s => <SecaoMalha key={s.id} secao={s} rastreada={vagao.secoes.includes(s)} estado={estado} />)}
+      {SECOES.map(s => <SecaoMalha key={s.id} secao={s} rastreada={secoes.includes(s)} estado={estado} />)}
     </group>
   )
 }

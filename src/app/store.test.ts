@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import config from '../../vite.config'
 import { CHAVE } from '../dominio/persistencia'
-import { useApp } from './store'
+import { useApp, vagaoAtual } from './store'
 
 test('outra aba salvou: esta aba recarrega o estado em vez de sobrescrever', () => {
   const id = 'COMPORTA-01-L1-C01'
@@ -41,10 +41,10 @@ test('página de gráficos tem endereço próprio', () => {
   expect(location.hash).toBe('#/vagao-01')
 })
 
-test('Vagão 02 só acompanha as chapas de fundo e recusa backup do Vagão 01', async () => {
-  const { VAGAO_POR_ID } = await import('../dados/vagoes')
-  expect(VAGAO_POR_ID['vagao-02'].chapas).toHaveLength(212)
-  expect(VAGAO_POR_ID['vagao-01'].chapas).toHaveLength(383)
+test('Vagão 02 só acompanha as chapas de fundo (padrão) e recusa backup do Vagão 01', async () => {
+  const { VAGAO_POR_ID, vagaoAberto } = await import('../dados/vagoes')
+  expect(vagaoAberto(VAGAO_POR_ID['vagao-02']).chapas).toHaveLength(212)
+  expect(vagaoAberto(VAGAO_POR_ID['vagao-01']).chapas).toHaveLength(383)
   useApp.getState().trocarVagao('vagao-01')
   const { texto } = useApp.getState().exportar()
   useApp.getState().trocarVagao('vagao-02')
@@ -74,4 +74,33 @@ test('outra aba salvou o vagão ao lado: as cores dele atualizam', () => {
   window.dispatchEvent(new StorageEvent('storage', { key: 'reparo-vagao-02:v1', newValue: novo }))
   expect(useApp.getState().outros['vagao-02'].chapas[id].status).toBe('concluida')
   expect(useApp.getState().estado.carro).toBe('QC-01')
+})
+
+test('desligar a seção aberta volta para o carro e guarda as marcações; religar traz de volta', () => {
+  const st = () => useApp.getState()
+  st().trocarVagao('vagao-02')
+  st().ligarSecao('LADO-ESQ', true)
+  expect(vagaoAtual().secoes.map(s => s.id)).toEqual(['LADO-ESQ', 'FUNDO-01', 'FUNDO-02', 'FUNDO-03'])
+  expect(vagaoAtual().chapas).toHaveLength(212 + 32)
+  const id = vagaoAtual().chapas.find(c => c.secaoId === 'LADO-ESQ')!.id
+  st().enviar({ tipo: 'irPara', secaoId: 'LADO-ESQ' })
+  st().selecionar(id)
+  st().definirStatus(id, 'concluida')
+  // salvo no Vagão 02, com a configuração junto (vai no backup)
+  expect(JSON.parse(localStorage.getItem('reparo-vagao-02:v1')!).secoes).toContain('LADO-ESQ')
+
+  st().ligarSecao('LADO-ESQ', false)
+  expect(st().nav).toEqual({ nivel: 'carro', secaoId: null })
+  expect(st().selecionada).toBeNull()
+  expect(vagaoAtual().chapas).toHaveLength(212)
+  expect(st().estado.chapas[id].status).toBe('concluida')
+
+  // recarregar o vagão não descarta as marcações da seção desligada
+  st().trocarVagao('vagao-01')
+  st().trocarVagao('vagao-02')
+  expect(st().estado.chapas[id].status).toBe('concluida')
+  st().ligarSecao('LADO-ESQ', true)
+  expect(vagaoAtual().chapas.some(c => c.id === id)).toBe(true)
+  st().ligarSecao('LADO-ESQ', false)
+  st().trocarVagao('vagao-01')
 })

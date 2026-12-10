@@ -149,3 +149,19 @@ describe('um registro ruim não derruba o resto', () => {
     expect(localStorage.getItem(CHAVE + ':antes-limpeza')).toBe(bruto)
   })
 })
+
+describe('seções ligadas no vagão', () => {
+  test('vão e voltam no backup; lista inválida ou vazia é ignorada', () => {
+    const e = { ...estadoVazio(), secoes: ['LADO-ESQ', 'FUNDO-01'] }
+    const { texto } = exportar(e, '2026-12-10')
+    const r = importar(texto, IDS)
+    expect(r.ok && r.estado.secoes).toEqual(['LADO-ESQ', 'FUNDO-01'])
+    for (const secoes of [[], 'FUNDO-01', [1, 2], null]) {
+      const t = JSON.stringify({ ...estadoVazio(), secoes })
+      const x = importar(t, IDS)
+      expect(x.ok && 'secoes' in x.estado).toBe(false)
+    }
+    const dup = importar(JSON.stringify({ ...estadoVazio(), secoes: ['A1', 'A1', 3] }), IDS)
+    expect(dup.ok && dup.estado.secoes).toEqual(['A1'])
+  })
+})

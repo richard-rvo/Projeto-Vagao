@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { SECAO_DE, useApp, useVagao } from '../app/store'
-import { VAGOES } from '../dados/vagoes'
+import { VAGOES, vagaoAberto } from '../dados/vagoes'
 import { progresso, progressoPorSecao } from '../dominio/progresso'
 
 /**
@@ -17,7 +17,7 @@ export function Etiquetas() {
   const p = useMemo(() => progressoPorSecao(vagao.chapas, estado), [vagao, estado])
   const pVagoes = useMemo(() => Object.fromEntries(VAGOES.map(v => {
     const e = v.id === vagao.id ? estado : outros[v.id]
-    return [v.id, e ? progresso(v.chapas, e).pct : 0]
+    return [v.id, e ? progresso(vagaoAberto(v, e).chapas, e).pct : 0]
   })), [vagao, estado, outros])
   const secaoHover = hover ? SECAO_DE[hover]?.id : null
   const vis = nivel === 'carro'

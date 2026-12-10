@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { SECOES, migrarId } from '../dados/secoes'
-import { VAGAO_POR_ID, VAGOES, type Vagao } from '../dados/vagoes'
+import { VAGAO_POR_ID, VAGOES, comSecao, vagaoAberto, type Vagao, type VagaoAberto } from '../dados/vagoes'
 import { listarChapas } from '../dominio/chapas'
 import * as est from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
@@ -47,6 +47,8 @@ export interface App {
   /** troca para o vagão e já aproxima a câmera dele (clique no vagão ao lado) */
   abrirVagao(id: string): void
   setHoverVagao(id: string | null): void
+  /** liga/desliga uma seção no vagão aberto (as marcações dela ficam guardadas) */
+  ligarSecao(secaoId: string, ligada: boolean): void
   irPagina(p: Pagina): void
 }
 
@@ -128,12 +130,31 @@ export const useApp = create<App>((set, get) => ({
     get().enviar({ tipo: 'clicarCarro' })
   },
   setHoverVagao: id => { if (get().hoverVagao !== id) set({ hoverVagao: id }) },
+  ligarSecao: (secaoId, ligada) => {
+    const { estado, nav, selecionada } = get()
+    const novo = comSecao(VAGAO_POR_ID[get().vagaoId], estado, secaoId, ligada)
+    if (novo === estado) return
+    if (ligada) { set({ estado: novo }); return }
+    // a seção some do vagão: sai dela se estava aberta e solta a chapa selecionada dela
+    set({
+      estado: novo, hover: null,
+      nav: nav.secaoId === secaoId ? { nivel: 'carro', secaoId: null } : nav,
+      selecionada: selecionada && SECAO_DE[selecionada].id === secaoId ? null : selecionada,
+    })
+  },
   irPagina: p => { if (p !== get().pagina) set({ pagina: p, selecionada: null, hover: null }) },
 }))
 
-export const vagaoAtual = (): Vagao => VAGAO_POR_ID[useApp.getState().vagaoId]
-/** Vagão aberto (seções, chapas e IDs que entram no acompanhamento). */
-export const useVagao = (): Vagao => VAGAO_POR_ID[useApp(s => s.vagaoId)]
+export const vagaoAtual = (): VagaoAberto => {
+  const s = useApp.getState()
+  return vagaoAberto(VAGAO_POR_ID[s.vagaoId], s.estado)
+}
+/** Vagão aberto, com as seções ligadas nele (as que entram no acompanhamento). */
+export const useVagao = (): VagaoAberto => {
+  const v = VAGAO_POR_ID[useApp(s => s.vagaoId)]
+  const secoes = useApp(s => s.estado.secoes)
+  return vagaoAberto(v, { secoes })
+}
 
 useApp.subscribe((s, antes) => {
   if (s.vagaoId !== antes.vagaoId || s.pagina !== antes.pagina) escreverHash(s.vagaoId, s.pagina)

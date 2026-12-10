@@ -68,8 +68,11 @@ trabalho** (registro com data, por seção) e a tabela de resultados e comentár
 chapa. Com uma seção escolhida no painel, tudo se restringe a ela. Nas tabelas, clicar
 numa chapa abre ela no Modelo 3D.
 
-**Vagões:** o **Vagão 01** acompanha todas as seções. No **Vagão 02** só entram as chapas
-de fundo (reparo ou substituição); a frente e os lados aparecem como estrutura. Cada
+**Vagões:** o **Vagão 01** acompanha todas as seções. No **Vagão 02** entram, de início,
+só as chapas de fundo (reparo ou substituição). Em **Seções › Configurar**, no painel, cada
+seção do vagão aberto pode ser ligada ou desligada; a desligada aparece só como estrutura
+no 3D e sai do progresso e dos gráficos, mas as marcações dela ficam guardadas e voltam ao
+religar. A configuração é de cada vagão e vai junto no backup. Cada
 vagão tem dados, backup e endereço próprios (`#/vagao-01`, `#/vagao-02`). Na vista
 geral os dois aparecem lado a lado, em trilhos paralelos, cada um com seu nome e %; o
 aberto é o interativo e clicar no outro abre esse vagão. Ao aproximar, só o aberto fica

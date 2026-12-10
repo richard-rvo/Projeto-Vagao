@@ -62,5 +62,10 @@ export interface EstadoSalvo {
   chapas: Record<string, RegistroChapa>
   /** desvios por seção (bloco de trabalho), mais antigos primeiro */
   desvios: Record<string, Desvio[]>
+  /**
+   * Seções ligadas neste vagão (as que entram no acompanhamento). Ausente = o padrão do vagão
+   * (dados/vagoes.ts). Desligar uma seção não apaga as marcações dela.
+   */
+  secoes?: string[]
   ultimoBackup: string | null
 }
