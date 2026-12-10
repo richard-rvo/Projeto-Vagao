@@ -284,3 +284,6 @@ Pedidos do usuário, com as decisões confirmadas na conversa:
 - Desligar não apaga nada: os dados de todos os vagões aceitam todas as chapas do modelo,
   então as marcações de uma seção desligada continuam salvas e voltam ao religar.
   Desligar a seção aberta volta para a vista do carro.
+- Histórico diário ganhou **Avanço do dia** e **Avanço acumulado** em % do total de chapas
+  do escopo (vagão ou seção), com 1 casa decimal. Com "Só substituídas", o % conta só as
+  substituídas sobre o mesmo total. O CSV continua com uma linha por chapa.

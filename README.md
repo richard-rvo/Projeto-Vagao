@@ -62,7 +62,8 @@ seleciona a chapa.
 **Página de gráficos** (`#/vagao-01/graficos`): resumo (terminadas, reparadas,
 substituídas, em andamento, pendentes, desvios), a evolução acumulada por data de
 conclusão, o **histórico diário** (uma linha por dia com as chapas substituídas,
-reparadas e trocadas naquele dia e o acumulado; filtro "Só substituídas"; **Baixar CSV**
+reparadas e trocadas naquele dia, o acumulado e o avanço do dia e acumulado em % do
+total de chapas; filtro "Só substituídas"; **Baixar CSV**
 para planilha), um cartão por seção com uma minicurva, os **desvios por bloco de
 trabalho** (registro com data, por seção) e a tabela de resultados e comentários de cada
 chapa. Com uma seção escolhida no painel, tudo se restringe a ela. Nas tabelas, clicar

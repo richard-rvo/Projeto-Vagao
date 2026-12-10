@@ -5,7 +5,7 @@ import { csv, historicoDiario } from '../dominio/historico'
 import { evolucao, progresso, rotuloStatus } from '../dominio/progresso'
 import type { Acao, Chapa, EstadoSalvo, Secao, Status } from '../dominio/tipos'
 import { Avisos } from './Avisos'
-import { corStatus, dataBR, plural } from './formatos'
+import { corStatus, dataBR, pctBR, plural } from './formatos'
 import { GraficoEvolucao, Sparkline } from './GraficoEvolucao'
 import { Barra, Legenda } from './PainelLateral'
 
@@ -223,7 +223,10 @@ function Historico({ chapas, mostrarSecao, nomeEscopo }: { chapas: Chapa[]; most
   return (
     <section className="painel-g">
       <div className="cab-g">
-        <h2>Histórico diário · {nomeEscopo}</h2>
+        <div>
+          <h2>Histórico diário · {nomeEscopo}</h2>
+          <span className="mu">Avanço em % do total de {chapas.length} chapas{filtrar ? ' (contando só as substituídas)' : ''}</span>
+        </div>
         <div className="acoes-g">
           {reparo && <label className="chk"><input type="checkbox" checked={soSubst} onChange={e => setSoSubst(e.target.checked)} /> Só substituídas</label>}
           <button className="btn" onClick={baixarCSV} disabled={!dias.length}>Baixar CSV</button>
@@ -241,7 +244,9 @@ function Historico({ chapas, mostrarSecao, nomeEscopo }: { chapas: Chapa[]; most
                 {reparo && !filtrar && <th className="num">Reparadas</th>}
                 {troca && !filtrar && <th className="num">Trocadas</th>}
                 <th className="num">{filtrar ? 'Substituídas no dia' : 'No dia'}</th>
+                <th className="num">Avanço do dia</th>
                 <th className="num">Acumulado</th>
+                <th className="num">Avanço acumulado</th>
                 <th>Chapas</th>
               </tr>
             </thead>
@@ -253,7 +258,9 @@ function Historico({ chapas, mostrarSecao, nomeEscopo }: { chapas: Chapa[]; most
                   {reparo && !filtrar && <td className="num">{conta(d.itens, 'concluida', 'reparo')}</td>}
                   {troca && !filtrar && <td className="num">{conta(d.itens, 'concluida', 'troca')}</td>}
                   <td className="num"><b>{d.itens.length}</b></td>
+                  <td className="num">{pctBR(d.itens.length, chapas.length)}</td>
                   <td className="num">{d.acumulado}</td>
+                  <td className="num"><b>{pctBR(d.acumulado, chapas.length)}</b></td>
                   <td>
                     <ul className="chips">
                       {d.itens.map(({ chapa, status }) => {
