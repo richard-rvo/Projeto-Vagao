@@ -28,7 +28,7 @@ export function Cena() {
       gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
       dpr={[1, 2]}
       onPointerMissed={e => { if (e.type === 'click' && useApp.getState().nav.nivel === 'secao') useApp.getState().selecionar(null) }}>
-      <fog attach="fog" args={['#0f1113', 40, 90]} />
+      <fog attach="fog" args={['#f5f5f5', 40, 90]} />
       <hemisphereLight args={['#dde5ee', '#3a3029', 2.8]} />
       <directionalLight position={[12, 16, 9]} intensity={5} color="#fff0dc" castShadow
         shadow-mapSize={[2048, 2048]} shadow-camera-left={-16} shadow-camera-right={16}
@@ -36,7 +36,7 @@ export function Cena() {
       <directionalLight position={[-10, 6, -12]} intensity={1.2} color="#8fb2d6" />
       <mesh rotation-x={-Math.PI / 2} position-y={-1.05} receiveShadow>
         <planeGeometry args={[140, 140]} />
-        <meshStandardMaterial color="#0d0e10" roughness={0.95} />
+        <meshStandardMaterial color="#d9d9d9" roughness={0.95} />
       </mesh>
       {/* um trilho por vagão, lado a lado */}
       {VAGOES.flatMap(v => [1.6, -1.6].map(z => (

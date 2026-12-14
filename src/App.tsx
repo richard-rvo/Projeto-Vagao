@@ -7,6 +7,7 @@ import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
 import { Graficos } from './ui/Graficos'
+import { Report } from './ui/Report'
 import { PainelLateral } from './ui/PainelLateral'
 import { Processo } from './ui/Processo'
 
@@ -48,7 +49,7 @@ function Topo() {
   const secao = nav.secaoId ? SECOES.find(s => s.id === nav.secaoId) : null
   return (
     <div className="topo">
-      <h1 className="titulo"><img className="marca" src="/favicon.svg" alt="" width={36} height={36} />Reparo do Vagão</h1>
+      <h1 className="titulo"><img className="marca" src={import.meta.env.BASE_URL + "favicon.svg"} alt="" width={36} height={36} />Reparo do Vagão</h1>
       {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>← Voltar</button>}
       <div className="mig">Carro de apagamento · <b>{vagao.nome}</b>{secao && <> › <b>{secao.nome}</b></>}</div>
       <Processo />
@@ -62,7 +63,7 @@ export default function App() {
   const pagina = useApp(s => s.pagina)
   return (
     <div className="app">
-      {pagina === 'graficos' ? <Graficos /> : <main id="cena">
+      {pagina === 'report' ? <Report /> : pagina === 'graficos' ? <Graficos /> : <main id="cena">
         <Cena />
         <Etiquetas />
         <Topo />

@@ -3,6 +3,7 @@ import { SECAO_DE, useApp, useVagao } from '../app/store'
 import { SECOES } from '../dados/secoes'
 import { VAGOES } from '../dados/vagoes'
 import { listarChapas } from '../dominio/chapas'
+import { Acesso } from './Acesso'
 import { GRUPOS, plural } from './formatos'
 
 const CHAPAS_POR_SECAO = Object.fromEntries(SECOES.map(s => [s.id, listarChapas([s]).length]))
@@ -54,7 +55,7 @@ function ConfigSecoes() {
   )
 }
 
-/** Topo do painel: página (3D ou gráficos), vagão e seção. A seção escolhida vale nas duas páginas. */
+/** Topo do painel: página (report, 3D ou gráficos), vagão e seção. A seção escolhida vale nas duas páginas. */
 export function Navegacao() {
   const vagao = useVagao()
   const pagina = useApp(s => s.pagina)
@@ -69,7 +70,9 @@ export function Navegacao() {
 
   return (
     <nav className="navegacao" aria-label="Navegação">
-      <div className="abas" role="group" aria-label="Página">
+      {pagina !== 'report' && <Acesso />}
+      <div className="abas tres" role="group" aria-label="Página">
+        <button aria-pressed={pagina === 'report'} onClick={() => irPagina('report')}>Report</button>
         <button aria-pressed={pagina === 'modelo'} onClick={() => irPagina('modelo')}>Modelo 3D</button>
         <button aria-pressed={pagina === 'graficos'} onClick={() => irPagina('graficos')}>Gráficos</button>
       </div>
@@ -81,7 +84,7 @@ export function Navegacao() {
       <ConfigSecoes />
       <label className="campo" htmlFor="sel-secao">Seção
         <select id="sel-secao" value={secaoId} onChange={e => escolherSecao(e.target.value)}>
-          <option value="">{pagina === 'graficos' ? 'Todas as seções' : 'Carro inteiro'}</option>
+          <option value="">{pagina === 'modelo' ? 'Carro inteiro' : 'Todas as seções'}</option>
           {GRUPOS.map(([g, nome]) => {
             const secoes = vagao.secoes.filter(s => s.grupo === g)
             return secoes.length ? (

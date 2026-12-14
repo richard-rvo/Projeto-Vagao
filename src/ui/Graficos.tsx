@@ -30,7 +30,7 @@ export function Graficos() {
   return (
     <main className="pagina-graficos">
       <header className="g-topo">
-        <h1 className="titulo"><img className="marca" src="/favicon.svg" alt="" width={36} height={36} />Gráficos</h1>
+        <h1 className="titulo"><img className="marca" src={import.meta.env.BASE_URL + "favicon.svg"} alt="" width={36} height={36} />Gráficos</h1>
         <div className="mig">{vagao.nome} › <b>{nomeEscopo}</b></div>
       </header>
       <Avisos />

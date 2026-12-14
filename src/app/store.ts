@@ -6,6 +6,8 @@ import * as est from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
 import { carregar, exportar as exportarEstado, importar as importarEstado, salvar } from '../dominio/persistencia'
 import type { Chapa, EstadoSalvo, Secao, Status } from '../dominio/tipos'
+import * as nuvem from './nuvem'
+import type { LinhaPlano } from './nuvem'
 
 /** Todas as chapas do modelo (o Vagão 01 tem todas; os outros vagões, uma parte). */
 export const CHAPAS: Chapa[] = listarChapas(SECOES)
@@ -16,7 +18,9 @@ export const CHAPA_POR_ID: Record<string, Chapa> = Object.fromEntries(CHAPAS.map
 
 /** 'concluida' filtra todas as terminadas (reparadas/trocadas e substituídas). */
 export type Filtro = Status | 'todas'
-export type Pagina = 'modelo' | 'graficos'
+export type Pagina = 'report' | 'modelo' | 'graficos'
+/** situação da gravação no banco */
+export type Sync = 'carregando' | 'ok' | 'salvando' | 'pendente' | 'offline'
 
 export interface App {
   vagaoId: string
@@ -50,6 +54,22 @@ export interface App {
   /** liga/desliga uma seção no vagão aberto (as marcações dela ficam guardadas) */
   ligarSecao(secaoId: string, ligada: boolean): void
   irPagina(p: Pagina): void
+  /** e-mail de quem está logado (só logado grava no banco) */
+  usuario: string | null
+  sync: Sync
+  /** plano diário do report, por vagão */
+  plano: Record<string, LinhaPlano[]>
+  entrar(email: string, senha: string): Promise<string | null>
+  sair(): Promise<void>
+  salvarLinhaPlano(l: LinhaPlano): Promise<void>
+  removerLinhaPlano(dia: string): Promise<void>
+}
+
+/** Sem login não se edita (quando o banco está ligado). Devolve true se pode seguir. */
+function podeEditar(): boolean {
+  if (!nuvem.ativo || useApp.getState().usuario) return true
+  useApp.setState({ aviso: 'Entre com e-mail e senha para atualizar os dados.' })
+  return false
 }
 
 function storage(): Storage | null {
@@ -62,14 +82,15 @@ function carregarVagao(v: Vagao): { estado: EstadoSalvo; aviso?: string } {
     : { estado: est.estadoVazio(v.carro), aviso: 'Este navegador não permite salvar dados; exporte um backup.' }
 }
 
-/* Endereço: #/vagao-01 (modelo 3D) ou #/vagao-01/graficos. Cada vagão tem seu link. */
+/* Endereço: #/vagao-02/report (padrão), #/vagao-02/modelo (3D) ou #/vagao-02/graficos. Cada vagão tem seu link. */
 function lerHash(): { vagaoId: string; pagina: Pagina } {
   const [, v, p] = (typeof location !== 'undefined' ? location.hash : '').split('/')
-  return { vagaoId: VAGAO_POR_ID[v] ? v : VAGOES[0].id, pagina: p === 'graficos' ? 'graficos' : 'modelo' }
+  const pagina: Pagina = p === 'graficos' ? 'graficos' : p === 'modelo' ? 'modelo' : 'report'
+  return { vagaoId: VAGAO_POR_ID[v] ? v : VAGOES[1].id, pagina }
 }
 function escreverHash(vagaoId: string, pagina: Pagina) {
   if (typeof history === 'undefined') return
-  const h = `#/${vagaoId}${pagina === 'graficos' ? '/graficos' : ''}`
+  const h = `#/${vagaoId}/${pagina}`
   if (location.hash !== h) history.replaceState(null, '', h)
 }
 
@@ -96,12 +117,12 @@ export const useApp = create<App>((set, get) => ({
   },
   selecionar: id => set({ selecionada: id }),
   setHover: id => { if (get().hover !== id) set({ hover: id }) },
-  definirStatus: (id, s) => set({ estado: est.definirStatus(get().estado, id, s, est.hojeISO()) }),
-  definirData: (id, d) => set({ estado: est.definirData(get().estado, id, d) }),
-  definirObs: (id, o) => set({ estado: est.definirObs(get().estado, id, o) }),
+  definirStatus: (id, s) => podeEditar() && set({ estado: est.definirStatus(get().estado, id, s, est.hojeISO()) }),
+  definirData: (id, d) => podeEditar() && set({ estado: est.definirData(get().estado, id, d) }),
+  definirObs: (id, o) => podeEditar() && set({ estado: est.definirObs(get().estado, id, o) }),
   adicionarDesvio: (secaoId, data, texto) =>
-    set({ estado: est.adicionarDesvio(get().estado, secaoId, { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, data, texto }) }),
-  removerDesvio: (secaoId, id) => set({ estado: est.removerDesvio(get().estado, secaoId, id) }),
+    podeEditar() && set({ estado: est.adicionarDesvio(get().estado, secaoId, { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, data, texto }) }),
+  removerDesvio: (secaoId, id) => podeEditar() && set({ estado: est.removerDesvio(get().estado, secaoId, id) }),
   exportar: () => {
     const hoje = est.hojeISO()
     const { texto, estado } = exportarEstado(get().estado, hoje)
@@ -109,6 +130,7 @@ export const useApp = create<App>((set, get) => ({
     return { nome: `reparo-vagao-${estado.carro}-${hoje}.json`, texto }
   },
   importar: texto => {
+    if (!podeEditar()) return false
     const v = vagaoAtual()
     const r = importarEstado(texto, v.ids, migrarId, v.carro)
     if (!r.ok) { set({ aviso: r.erro }); return false }
@@ -131,6 +153,7 @@ export const useApp = create<App>((set, get) => ({
   },
   setHoverVagao: id => { if (get().hoverVagao !== id) set({ hoverVagao: id }) },
   ligarSecao: (secaoId, ligada) => {
+    if (!podeEditar()) return
     const { estado, nav, selecionada } = get()
     const novo = comSecao(VAGAO_POR_ID[get().vagaoId], estado, secaoId, ligada)
     if (novo === estado) return
@@ -143,6 +166,28 @@ export const useApp = create<App>((set, get) => ({
     })
   },
   irPagina: p => { if (p !== get().pagina) set({ pagina: p, selecionada: null, hover: null }) },
+  usuario: null,
+  sync: nuvem.ativo ? 'carregando' : 'ok',
+  plano: {},
+  entrar: async (email, senha) => {
+    const erro = await nuvem.entrar(email, senha)
+    if (!erro) set({ aviso: 'Pronto: alterações agora são salvas no banco.' })
+    return erro
+  },
+  sair: async () => { await nuvem.sair(); set({ usuario: null }) },
+  salvarLinhaPlano: async l => {
+    if (!podeEditar()) return
+    const id = get().vagaoId
+    const lista = (get().plano[id] ?? []).filter(x => x.dia !== l.dia).concat(l).sort((a, b) => a.dia.localeCompare(b.dia))
+    set({ plano: { ...get().plano, [id]: lista } })
+    try { await nuvem.gravarLinhaPlano(id, l) } catch { set({ aviso: 'Não foi possível salvar o plano no banco. Tente de novo.' }) }
+  },
+  removerLinhaPlano: async dia => {
+    if (!podeEditar()) return
+    const id = get().vagaoId
+    set({ plano: { ...get().plano, [id]: (get().plano[id] ?? []).filter(x => x.dia !== dia) } })
+    try { await nuvem.apagarLinhaPlano(id, dia) } catch { set({ aviso: 'Não foi possível remover do banco. Tente de novo.' }) }
+  },
 }))
 
 export const vagaoAtual = (): VagaoAberto => {
@@ -166,7 +211,99 @@ useApp.subscribe((s, antes) => {
   } catch {
     useApp.setState({ aviso: 'Não foi possível salvar no navegador. Exporte um backup agora.' })
   }
+  if (!aplicandoRemoto && s.usuario) marcarPendente(s.vagaoId)
 })
+
+/* ---------- sincronização com o banco ----------
+ * O navegador guarda uma cópia (localStorage) e a lista de vagões com alteração ainda não enviada.
+ * Sem rede, a alteração fica pendente e é reenviada sozinha. Ao abrir, o banco vale mais que a cópia,
+ * a não ser que haja alteração pendente deste aparelho. */
+const CHAVE_PENDENTES = 'reparo-vagao:pendentes'
+let aplicandoRemoto = false
+let timer: ReturnType<typeof setTimeout> | undefined
+
+function pendentes(): string[] {
+  try { return JSON.parse(storage()?.getItem(CHAVE_PENDENTES) ?? '[]') } catch { return [] }
+}
+function setPendentes(ids: string[]) {
+  try { storage()?.setItem(CHAVE_PENDENTES, JSON.stringify(ids)) } catch { /* sem espaço */ }
+}
+function marcarPendente(vagaoId: string) {
+  setPendentes([...new Set([...pendentes(), vagaoId])])
+  useApp.setState({ sync: 'salvando' })
+  clearTimeout(timer)
+  timer = setTimeout(enviarPendentes, 800)
+}
+
+function estadoDoVagao(id: string): EstadoSalvo {
+  const s = useApp.getState()
+  return id === s.vagaoId ? s.estado : s.outros[id] ?? carregarVagao(VAGAO_POR_ID[id]).estado
+}
+
+async function enviarPendentes() {
+  const s = useApp.getState()
+  if (!s.usuario) return
+  const fila = pendentes().filter(id => VAGAO_POR_ID[id])
+  if (!fila.length) { useApp.setState({ sync: 'ok' }); return }
+  useApp.setState({ sync: 'salvando' })
+  try {
+    for (const id of fila) {
+      await nuvem.gravarEstado(id, estadoDoVagao(id), s.usuario)
+      setPendentes(pendentes().filter(x => x !== id))
+    }
+    useApp.setState({ sync: pendentes().length ? 'pendente' : 'ok' })
+  } catch {
+    useApp.setState({ sync: 'pendente' })
+  }
+}
+
+/** Traz do banco os estados e o plano; não sobrescreve vagão com alteração pendente aqui. */
+async function puxar() {
+  let remotos: Record<string, unknown>
+  let plano: Record<string, LinhaPlano[]>
+  try {
+    [remotos, plano] = await Promise.all([nuvem.lerEstados(), nuvem.lerPlano()])
+  } catch {
+    useApp.setState({ sync: pendentes().length ? 'pendente' : 'offline' })
+    return
+  }
+  const fila = new Set(pendentes())
+  const st = storage()
+  aplicandoRemoto = true
+  try {
+    const s = useApp.getState()
+    const outros = { ...s.outros }
+    let estado = s.estado
+    for (const v of VAGOES) {
+      const bruto = remotos[v.id]
+      if (!bruto || fila.has(v.id)) continue
+      const r = importarEstado(JSON.stringify(bruto), v.ids, migrarId, v.carro)
+      if (!r.ok) continue
+      if (st) try { salvar(st, r.estado, v.chave) } catch { /* sem espaço */ }
+      if (v.id === s.vagaoId) { if (JSON.stringify(r.estado) !== JSON.stringify(estado)) estado = r.estado }
+      else outros[v.id] = r.estado
+    }
+    useApp.setState({ estado, outros, plano, sync: fila.size ? 'pendente' : 'ok' })
+  } finally {
+    aplicandoRemoto = false
+  }
+}
+
+if (nuvem.ativo) {
+  nuvem.sessaoAtual().then(sessao => {
+    useApp.setState({ usuario: sessao?.user.email ?? null })
+    puxar().then(enviarPendentes)
+  })
+  nuvem.aoMudarSessao(sessao => {
+    const usuario = sessao?.user.email ?? null
+    if (usuario === useApp.getState().usuario) return
+    useApp.setState({ usuario })
+    if (usuario) enviarPendentes()
+  })
+  window.addEventListener('online', () => enviarPendentes().then(puxar))
+  window.addEventListener('focus', () => { if (!pendentes().length) puxar() })
+  setInterval(() => { if (pendentes().length) enviarPendentes(); else puxar() }, 60_000)
+}
 
 if (typeof window !== 'undefined') {
   escreverHash(rota.vagaoId, rota.pagina)

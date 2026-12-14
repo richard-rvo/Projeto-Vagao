@@ -5,6 +5,7 @@ import { useApp, vagaoAtual } from './store'
 
 test('outra aba salvou: esta aba recarrega o estado em vez de sobrescrever', () => {
   const id = 'COMPORTA-01-L1-C01'
+  useApp.getState().trocarVagao('vagao-01')
   const novo = JSON.stringify({ versao: 1, carro: 'QC-01', ultimoBackup: null, chapas: { [id]: { status: 'concluida', data: '2026-12-08', obs: '' } } })
   localStorage.setItem(CHAVE, novo)
   window.dispatchEvent(new StorageEvent('storage', { key: CHAVE, newValue: novo }))
@@ -29,7 +30,7 @@ test('cada vagão tem seus dados: marcar no Vagão 02 não mexe no Vagão 01', (
   st().definirStatus(id, 'substituida')
   expect(JSON.parse(localStorage.getItem('reparo-vagao-02:v1')!).chapas[id].status).toBe('substituida')
   expect(JSON.parse(localStorage.getItem(CHAVE)!).chapas[id].status).toBe('concluida')
-  expect(location.hash).toBe('#/vagao-02')
+  expect(location.hash).toBe('#/vagao-02/report')
   st().trocarVagao('vagao-01')
   expect(st().estado.chapas[id].status).toBe('concluida')
 })
@@ -38,7 +39,7 @@ test('página de gráficos tem endereço próprio', () => {
   useApp.getState().irPagina('graficos')
   expect(location.hash).toBe('#/vagao-01/graficos')
   useApp.getState().irPagina('modelo')
-  expect(location.hash).toBe('#/vagao-01')
+  expect(location.hash).toBe('#/vagao-01/modelo')
 })
 
 test('Vagão 02 só acompanha as chapas de fundo (padrão) e recusa backup do Vagão 01', async () => {
