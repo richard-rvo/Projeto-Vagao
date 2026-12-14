@@ -107,3 +107,26 @@ export function montarReport(chapas: Chapa[], e: EstadoSalvo, plano: DiaPlano[],
     media, terminoPlano, tendencia, ritmoNecessario, serie,
   }
 }
+
+/** Feriados fixos que não entram no plano (MM-DD): Natal e Ano Novo. */
+export const FERIADOS = ['12-25', '01-01']
+const diaUtil = (iso: string) => !fimDeSemana(iso) && !FERIADOS.includes(iso.slice(5))
+
+/** Dias úteis de `inicio` a `fim` (inclusive), sem fins de semana e feriados. */
+export function diasDoPlano(inicio: string, fim: string): string[] {
+  const out: string[] = []
+  for (let d = inicio; d <= fim; d = umDia(d, 1)) if (diaUtil(d)) out.push(d)
+  return out
+}
+
+/**
+ * Plano linear pela timeline: distribui `total` chapas pelos dias úteis entre início e término.
+ * Sobra da divisão vai para os primeiros dias (ex.: 176 em 15 dias = 11 × 12 + 4 × 11).
+ */
+export function gerarPlano(inicio: string, fim: string, total: number): DiaPlano[] {
+  const dias = diasDoPlano(inicio, fim)
+  if (!dias.length || total <= 0) return []
+  const base = Math.floor(total / dias.length)
+  const sobra = total % dias.length
+  return dias.map((dia, i) => ({ dia, planejado: base + (i < sobra ? 1 : 0), ocorrencia: '' }))
+}

@@ -66,3 +66,13 @@ export async function apagarLinhaPlano(vagaoId: string, dia: string) {
   const { error } = await sb.from('plano').delete().eq('vagao_id', vagaoId).eq('dia', dia)
   if (error) throw error
 }
+
+/** Troca o plano inteiro do vagão (gerar pela timeline). */
+export async function substituirPlano(vagaoId: string, linhas: LinhaPlano[]) {
+  if (!sb) return
+  const del = await sb.from('plano').delete().eq('vagao_id', vagaoId)
+  if (del.error) throw del.error
+  if (!linhas.length) return
+  const { error } = await sb.from('plano').insert(linhas.map(l => ({ vagao_id: vagaoId, ...l })))
+  if (error) throw error
+}

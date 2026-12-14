@@ -5,7 +5,7 @@ import { foraDoReport } from '../dados/secoes'
 import { hojeISO, registro } from '../dominio/estado'
 import { csv } from '../dominio/historico'
 import { rotuloStatus } from '../dominio/progresso'
-import { montarReport, type PontoS, type Report as Dados } from '../dominio/report'
+import { diasDoPlano, gerarPlano, montarReport, type PontoS, type Report as Dados } from '../dominio/report'
 import type { Chapa, EstadoSalvo } from '../dominio/tipos'
 import { Acesso } from './Acesso'
 import { Avisos } from './Avisos'
@@ -70,7 +70,7 @@ export function Report() {
               : <> Tendência de término em <b>{dataBR(r.tendencia)}</b>, dentro do plano ({dataBR(r.terminoPlano)}).</>)}
           </p>
         </div>
-        <Diario serie={r.serie} plano={plano} hoje={hoje} />
+        <Diario serie={r.serie} plano={plano} hoje={hoje} total={r.total} />
       </section>
 
       <Mapa chapas={todas} estado={estado} />
@@ -89,7 +89,7 @@ function Kpi({ val, rot, nota, destaque, alerta }: { val: string; rot: string; n
 }
 
 function CurvaS({ serie, hoje }: { serie: PontoS[]; hoje: string }) {
-  if (!serie.length) return <div className="vazio">Sem plano nem produção registrados. Cadastre o plano diário ao lado.</div>
+  if (!serie.length) return <div className="vazio">Ainda não há plano nem produção. Entre para editar e use <b>Gerar plano pela timeline</b>, em Leitura do período.</div>
   const W = 640, H = 280, e = 44, d = 16, t = 14, b = 30
   const x = (i: number) => e + (serie.length === 1 ? (W - e - d) / 2 : (i * (W - e - d)) / (serie.length - 1))
   const y = (p: number) => t + (H - t - b) * (1 - p / 100)
@@ -118,7 +118,46 @@ function CurvaS({ serie, hoje }: { serie: PontoS[]; hoje: string }) {
   )
 }
 
-function Diario({ serie, plano, hoje }: { serie: PontoS[]; plano: LinhaPlano[]; hoje: string }) {
+/** Plano linear pela timeline: início, término e chapas; distribui pelos dias úteis. */
+function GerarPlano({ total, temPlano, hoje }: { total: number; temPlano: boolean; hoje: string }) {
+  const [f, setF] = useState({ inicio: hoje, fim: '', chapas: String(total) })
+  const [confirmar, setConfirmar] = useState(false)
+  const chapas = Math.max(0, Number(f.chapas) || 0)
+  const dias = f.inicio && f.fim && f.fim >= f.inicio ? diasDoPlano(f.inicio, f.fim).length : 0
+  const ritmo = dias ? chapas / dias : 0
+  const gerar = (e: FormEvent) => {
+    e.preventDefault()
+    if (!dias || !chapas) return
+    if (temPlano && !confirmar) { setConfirmar(true); return }
+    useApp.getState().substituirPlano(gerarPlano(f.inicio, f.fim, chapas))
+    setConfirmar(false)
+  }
+  return (
+    <details className="gerar nao-imprime" open={!temPlano}>
+      <summary>Gerar plano pela timeline</summary>
+      <form className="form-desvio" onSubmit={gerar}>
+        <label className="campo">Início<input type="date" required value={f.inicio} onChange={e => { setF({ ...f, inicio: e.target.value }); setConfirmar(false) }} /></label>
+        <label className="campo">Término<input type="date" required min={f.inicio} value={f.fim} onChange={e => { setF({ ...f, fim: e.target.value }); setConfirmar(false) }} /></label>
+        <label className="campo">Chapas<input type="number" min={1} required value={f.chapas} onChange={e => { setF({ ...f, chapas: e.target.value }); setConfirmar(false) }} /></label>
+        <p className="mu r-nota largo">
+          {dias ? <>{dias} dias úteis · cerca de <b>{num(ritmo)} chapas/dia</b>. Fins de semana, Natal e Ano Novo ficam de fora.</>
+            : 'Informe início e término: as chapas são distribuídas por igual nos dias úteis.'}
+        </p>
+        <div className="acoes-g">
+          <button className={'btn ' + (confirmar ? 'perigo' : 'primario')} disabled={!dias || !chapas}>
+            {confirmar ? 'Substituir o plano atual' : 'Gerar plano'}
+          </button>
+          {confirmar && <>
+            <span className="mu r-nota">As ocorrências já anotadas serão apagadas.</span>
+            <button type="button" className="btn" onClick={() => setConfirmar(false)}>Cancelar</button>
+          </>}
+        </div>
+      </form>
+    </details>
+  )
+}
+
+function Diario({ serie, plano, hoje, total }: { serie: PontoS[]; plano: LinhaPlano[]; hoje: string; total: number }) {
   const usuario = useApp(s => s.usuario)
   const { salvarLinhaPlano, removerLinhaPlano } = useApp.getState()
   const [novo, setNovo] = useState({ dia: hoje, planejado: '', ocorrencia: '' })
@@ -139,7 +178,9 @@ function Diario({ serie, plano, hoje }: { serie: PontoS[]; plano: LinhaPlano[]; 
   return (
     <div className="r-painel">
       <h2>Leitura do período</h2>
-      <div className="tabela-rolagem r-diario-rolagem">
+      {usuario && <GerarPlano total={total} temPlano={plano.length > 0} hoje={hoje} />}
+      {!serie.length && !usuario && <div className="vazio">Nenhum dia planejado. Quem tem acesso entra para editar e gera o plano.</div>}
+      {serie.length > 0 && <div className="tabela-rolagem r-diario-rolagem">
         <table className="tabela r-diario">
           <thead><tr><th>Dia</th><th className="num">Plan.</th><th className="num">Real</th><th>Ocorrência</th>{usuario && <th><span className="sr">Ações</span></th>}</tr></thead>
           <tbody>
@@ -160,13 +201,13 @@ function Diario({ serie, plano, hoje }: { serie: PontoS[]; plano: LinhaPlano[]; 
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       {usuario && (
-        <form className="form-desvio nao-imprime" onSubmit={adicionar}>
+        <form className="form-desvio nao-imprime" onSubmit={adicionar} aria-label="Adicionar ou ajustar um dia">
           <label className="campo">Dia<input type="date" required value={novo.dia} onChange={e => setNovo({ ...novo, dia: e.target.value })} /></label>
           <label className="campo">Planejado<input type="number" min={0} value={novo.planejado} onChange={e => setNovo({ ...novo, planejado: e.target.value })} /></label>
           <label className="campo largo">Ocorrência<input value={novo.ocorrencia} onChange={e => setNovo({ ...novo, ocorrencia: e.target.value })} /></label>
-          <button className="btn primario">Adicionar dia</button>
+          <button className="btn">Adicionar dia</button>
         </form>
       )}
       <p className="mu r-nota">O real vem das chapas concluídas em cada data (marque no Modelo 3D ou no mapa abaixo).</p>
@@ -174,41 +215,46 @@ function Diario({ serie, plano, hoje }: { serie: PontoS[]; plano: LinhaPlano[]; 
   )
 }
 
-/** Mapa de chapas por seção, na posição de cada uma (linha × coluna). Clique abre a chapa no 3D. */
+/**
+ * Mapa de chapas na mesma estrutura do 3D: as seções de fundo formam um piso só, lado a lado,
+ * com a borda de chapas largas (2 colunas cada) em cima. As demais seções, uma grade cada.
+ */
 function Mapa({ chapas, estado }: { chapas: Chapa[]; estado: EstadoSalvo }) {
   const blocos = useMemo(() => {
     const m = new Map<string, Chapa[]>()
-    for (const c of chapas) { const k = c.secaoId + (c.subId ? ' · ' + c.subId : ''); m.set(k, [...(m.get(k) ?? []), c]) }
-    return [...m.entries()]
+    for (const c of chapas) { const k = c.secaoId + (c.subId ? '|' + c.subId : ''); m.set(k, [...(m.get(k) ?? []), c]) }
+    return [...m.values()]
   }, [chapas])
+  const fundos = blocos.filter(cs => SECAO_DE[cs[0].id].grupo === 'fundo')
+  const outros = blocos.filter(cs => SECAO_DE[cs[0].id].grupo !== 'fundo')
   const abrir = (id: string) => {
     const s = useApp.getState()
     s.irPagina('modelo')
     s.enviar({ tipo: 'irPara', secaoId: SECAO_DE[id].id })
     s.selecionar(id)
   }
+  const colunas = (cs: Chapa[]) => Math.max(...cs.filter(c => !borda(c)).map(c => c.coluna), ...cs.filter(borda).map(c => c.coluna * 2))
+  const grade = (cs: Chapa[]) => (
+    <div className="mapa-grade" style={{ gridTemplateColumns: `repeat(${colunas(cs)}, minmax(0, 1fr))` }}>
+      {cs.map(c => <Celula key={c.id} c={c} estado={estado} abrir={abrir} />)}
+    </div>
+  )
+  const nome = (cs: Chapa[]) => SECAO_DE[cs[0].id].nome + (cs[0].subId ? ` · ${cs[0].subId}` : '')
+
   return (
     <section className="r-painel">
       <h2>Mapa de chapas · status em {dataBR(hojeISO())}</h2>
-      <div className="mapas">
-        {blocos.map(([k, cs]) => {
-          const cols = Math.max(...cs.map(c => c.coluna))
-          const sec = SECAO_DE[cs[0].id]
-          return (
-            <div key={k} className="mapa">
-              <h3>{sec.nome}{cs[0].subId ? ` · ${cs[0].subId}` : ''}</h3>
-              <div className="mapa-grade" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-                {cs.map(c => {
-                  const reg = registro(estado, c.id)
-                  const fora = foraDoReport(c)
-                  return <button key={c.id} className={'cel-chapa' + (fora ? ' fora' : '')} style={{ gridRow: c.linha, gridColumn: c.coluna, background: fora ? undefined : reg.status === 'pendente' ? 'var(--ln)' : corStatus(reg.status, sec.acao) }}
-                    title={`${c.id} · ${fora ? 'fora do escopo do report' : rotuloStatus(reg.status, sec.acao)}${reg.data ? ' · ' + dataBR(reg.data) : ''}`} onClick={() => abrir(c.id)} />
-                })}
-              </div>
-            </div>
-          )
-        })}
-      </div>
+      {fundos.length > 0 && (
+        <div className="piso" style={{ gridTemplateColumns: fundos.map(cs => `${colunas(cs)}fr`).join(' ') }}>
+          {fundos.map(cs => <h3 key={'n' + cs[0].id}>{nome(cs)}</h3>)}
+          {fundos.map(cs => <div key={cs[0].id}>{grade(cs)}</div>)}
+        </div>
+      )}
+      {outros.length > 0 && (
+        <div className="mapas">
+          {outros.map(cs => <div key={cs[0].id} className="mapa"><h3>{nome(cs)}</h3>{grade(cs)}</div>)}
+        </div>
+      )}
       <div className="leg">
         <span className="st"><i className="dot" style={{ background: 'var(--sb)' }} />Substituída</span>
         <span className="st"><i className="dot" style={{ background: 'var(--rp)' }} />Reparada</span>
@@ -218,6 +264,27 @@ function Mapa({ chapas, estado }: { chapas: Chapa[]; estado: EstadoSalvo }) {
         <span className="st"><i className="dot cel-chapa fora" />Fora do escopo (sob a comporta)</span>
       </div>
     </section>
+  )
+}
+
+/** Borda superior do fundo: chapas largas, cada uma ocupa 2 colunas do piso (como no 3D). */
+const borda = (c: Chapa) => SECAO_DE[c.id].grupo === 'fundo' && c.linha === 1
+
+function Celula({ c, estado, abrir }: { c: Chapa; estado: EstadoSalvo; abrir: (id: string) => void }) {
+  const sec = SECAO_DE[c.id]
+  const reg = registro(estado, c.id)
+  const fora = foraDoReport(c)
+  const larga = borda(c)
+  return (
+    <button className={'cel-chapa' + (fora ? ' fora' : '') + (larga ? ' larga' : '')}
+      style={{
+        gridRow: c.linha,
+        gridColumn: larga ? `${c.coluna * 2 - 1} / span 2` : c.coluna,
+        background: fora ? undefined : reg.status === 'pendente' ? 'var(--ln)' : corStatus(reg.status, sec.acao),
+      }}
+      title={`${c.id} · ${fora ? 'fora do escopo do report' : rotuloStatus(reg.status, sec.acao)}${reg.data ? ' · ' + dataBR(reg.data) : ''}`}
+      aria-label={`${c.id}: ${fora ? 'fora do escopo' : rotuloStatus(reg.status, sec.acao)}`}
+      onClick={() => abrir(c.id)} />
   )
 }
 

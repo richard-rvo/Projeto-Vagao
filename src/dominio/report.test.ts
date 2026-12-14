@@ -57,3 +57,19 @@ describe('escopo do report', () => {
     expect(v.chapas.filter(c => !foraDoReport(c))).toHaveLength(176)
   })
 })
+
+describe('plano pela timeline', async () => {
+  const { gerarPlano } = await import('./report')
+  it('distribui o total pelos dias úteis, sem Natal e Ano Novo', () => {
+    const p = gerarPlano('2026-12-14', '2027-01-07', 176)
+    expect(p.map(l => l.dia)).not.toContain('2026-12-25')
+    expect(p.map(l => l.dia)).not.toContain('2027-01-01')
+    expect(p.map(l => l.dia)).not.toContain('2026-12-19')
+    expect(p.reduce((n, l) => n + l.planejado, 0)).toBe(176)
+    expect(p).toHaveLength(17)
+    expect(Math.max(...p.map(l => l.planejado)) - Math.min(...p.map(l => l.planejado))).toBeLessThanOrEqual(1)
+  })
+  it('período sem dia útil não gera plano', () => {
+    expect(gerarPlano('2026-12-19', '2026-12-20', 10)).toEqual([])
+  })
+})

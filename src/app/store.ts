@@ -63,6 +63,8 @@ export interface App {
   sair(): Promise<void>
   salvarLinhaPlano(l: LinhaPlano): Promise<void>
   removerLinhaPlano(dia: string): Promise<void>
+  /** troca o plano inteiro do vagão aberto (gerado pela timeline) */
+  substituirPlano(linhas: LinhaPlano[]): Promise<void>
 }
 
 /** Sem login não se edita (quando o banco está ligado). Devolve true se pode seguir. */
@@ -181,6 +183,18 @@ export const useApp = create<App>((set, get) => ({
     const lista = (get().plano[id] ?? []).filter(x => x.dia !== l.dia).concat(l).sort((a, b) => a.dia.localeCompare(b.dia))
     set({ plano: { ...get().plano, [id]: lista } })
     try { await nuvem.gravarLinhaPlano(id, l) } catch { set({ aviso: 'Não foi possível salvar o plano no banco. Tente de novo.' }) }
+  },
+  substituirPlano: async linhas => {
+    if (!podeEditar()) return
+    const id = get().vagaoId
+    const antes = get().plano[id] ?? []
+    set({ plano: { ...get().plano, [id]: linhas } })
+    try {
+      await nuvem.substituirPlano(id, linhas)
+      set({ aviso: `Plano gerado: ${linhas.length} dias úteis.` })
+    } catch {
+      set({ plano: { ...get().plano, [id]: antes }, aviso: 'Não foi possível gravar o plano no banco. Tente de novo.' })
+    }
   },
   removerLinhaPlano: async dia => {
     if (!podeEditar()) return
