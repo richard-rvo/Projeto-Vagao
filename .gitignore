@@ -7,3 +7,10 @@ dist
 
 # apresentações internas (fora do repositório)
 docs/*.pptx
+
+# só o essencial no repositório: material de referência e de trabalho fica local
+docs/referencias/*
+!docs/referencias/lista-chapas.csv
+docs/superpowers/
+prototipo/
+scripts/
