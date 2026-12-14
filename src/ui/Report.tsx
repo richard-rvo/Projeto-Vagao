@@ -31,15 +31,16 @@ export function Report() {
   return (
     <main className="pagina-report">
       <header className="r-topo">
-        <div>
-          <p className="r-sobre">Reparo dos vagões de coque · Report de acompanhamento</p>
+        <div className="r-cab">
           <h1 className="r-titulo">Contingência – {vagao.nome}</h1>
-          <p className="mu">{escopo} · realizado até {dataBR(hoje)} · emitido em {dataBR(hoje)}</p>
+          <p className="mu">Report de acompanhamento · {escopo} · realizado até {dataBR(hoje)}</p>
         </div>
         <div className="r-acoes nao-imprime">
+          <div className="r-export" role="group" aria-label="Exportar">
+            <button className="btn" onClick={() => window.print()}>Exportar PDF</button>
+            <button className="btn" onClick={() => baixarCsv(vagao.nome, r, chapas, estado)}>Exportar CSV</button>
+          </div>
           <Acesso />
-          <button className="btn" onClick={() => window.print()}>Exportar PDF</button>
-          <button className="btn" onClick={() => baixarCsv(vagao.nome, r, chapas, estado)}>Exportar Excel (CSV)</button>
         </div>
       </header>
       <Avisos />
@@ -89,7 +90,7 @@ function Kpi({ val, rot, nota, destaque, alerta }: { val: string; rot: string; n
 
 function CurvaS({ serie, hoje }: { serie: PontoS[]; hoje: string }) {
   if (!serie.length) return <div className="vazio">Sem plano nem produção registrados. Cadastre o plano diário ao lado.</div>
-  const W = 640, H = 260, e = 40, d = 12, t = 12, b = 28
+  const W = 640, H = 280, e = 44, d = 16, t = 14, b = 30
   const x = (i: number) => e + (serie.length === 1 ? (W - e - d) / 2 : (i * (W - e - d)) / (serie.length - 1))
   const y = (p: number) => t + (H - t - b) * (1 - p / 100)
   const linha = (vals: (number | null)[]) => vals.map((v, i) => (v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${x(i)},${y(v)}`)).join('')
@@ -100,7 +101,7 @@ function CurvaS({ serie, hoje }: { serie: PontoS[]; hoje: string }) {
     <figure className="curva-s">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva S: previsto e real acumulados">
         {[0, 25, 50, 75, 100].map(p => (
-          <g key={p}><line className="grade" x1={e} x2={W - d} y1={y(p)} y2={y(p)} /><text className="eixo" x={e - 6} y={y(p) + 4} textAnchor="end">{p}%</text></g>
+          <g key={p}><line className="grade" x1={e} x2={W - d} y1={y(p)} y2={y(p)} /><text className="eixo" x={e - 8} y={y(p) + 4} textAnchor="end">{p}%</text></g>
         ))}
         {serie.map((p, i) => i % passo === 0 && <text key={p.dia} className="eixo" x={x(i)} y={H - 8} textAnchor="middle">{diaMes(p.dia)}</text>)}
         {iHoje >= 0 && <line className="hoje" x1={x(iHoje)} x2={x(iHoje)} y1={t} y2={H - b} />}
@@ -138,7 +139,7 @@ function Diario({ serie, plano, hoje }: { serie: PontoS[]; plano: LinhaPlano[]; 
   return (
     <div className="r-painel">
       <h2>Leitura do período</h2>
-      <div className="tabela-rolagem">
+      <div className="tabela-rolagem r-diario-rolagem">
         <table className="tabela r-diario">
           <thead><tr><th>Dia</th><th className="num">Plan.</th><th className="num">Real</th><th>Ocorrência</th>{usuario && <th><span className="sr">Ações</span></th>}</tr></thead>
           <tbody>

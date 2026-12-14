@@ -62,7 +62,7 @@ export default function App() {
   const nivel = useApp(s => s.nav.nivel)
   const pagina = useApp(s => s.pagina)
   return (
-    <div className="app">
+    <div className={`app pg-${pagina}`}>
       {pagina === 'report' ? <Report /> : pagina === 'graficos' ? <Graficos /> : <main id="cena">
         <Cena />
         <Etiquetas />
