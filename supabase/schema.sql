@@ -38,11 +38,11 @@ grant select, insert, update, delete on public.estados, public.plano to authenti
 -- Plano inicial do Vagão 02 (fundo, 176 chapas), conforme OPR REV01:
 -- 9 chapas/dia de 07/12 a 11/12; 18 chapas/dia (2 turnos) a partir de 14/12, em dias úteis.
 insert into public.plano (vagao_id, dia, planejado, ocorrencia) values
-  ('vagao-02','2026-12-07',9,'Mobilização e início'),
-  ('vagao-02','2026-12-08',9,'Emergência Locomotiva 1'),
-  ('vagao-02','2026-12-09',9,'Recuperação parcial'),
+  ('vagao-02','2026-12-07',9,'Atraso na mobilização e início das atividades'),
+  ('vagao-02','2026-12-08',9,'Emergência na Locomotiva 01'),
+  ('vagao-02','2026-12-09',9,''),
   ('vagao-02','2026-12-10',9,''),
-  ('vagao-02','2026-12-11',9,'Sem justificativa registrada'),
+  ('vagao-02','2026-12-11',9,'Emergência na Locomotiva 01'),
   ('vagao-02','2026-12-14',18,''),
   ('vagao-02','2026-12-15',18,''),
   ('vagao-02','2026-12-16',18,''),

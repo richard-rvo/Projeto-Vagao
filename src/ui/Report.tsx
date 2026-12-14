@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { SECAO_DE, useApp, useVagao } from '../app/store'
 import type { LinhaPlano } from '../app/nuvem'
 import { foraDoReport } from '../dados/secoes'
+import { COLUNA_SEQ } from '../dados/sequencia'
 import { hojeISO, registro } from '../dominio/estado'
 import { csv } from '../dominio/historico'
 import { rotuloStatus } from '../dominio/progresso'
@@ -244,6 +245,7 @@ function Mapa({ chapas, estado }: { chapas: Chapa[]; estado: EstadoSalvo }) {
   return (
     <section className="r-painel">
       <h2>Mapa de chapas · status em {dataBR(hojeISO())}</h2>
+      {fundos.length > 0 && <p className="mu r-nota">Ordem de execução por coluna, de 1 a 20 (número na chapa da borda).</p>}
       {fundos.length > 0 && (
         <div className="piso" style={{ gridTemplateColumns: fundos.map(cs => `${colunas(cs)}fr`).join(' ') }}>
           {fundos.map(cs => <h3 key={'n' + cs[0].id}>{nome(cs)}</h3>)}
@@ -284,7 +286,7 @@ function Celula({ c, estado, abrir }: { c: Chapa; estado: EstadoSalvo; abrir: (i
       }}
       title={`${c.id} · ${fora ? 'fora do escopo do report' : rotuloStatus(reg.status, sec.acao)}${reg.data ? ' · ' + dataBR(reg.data) : ''}`}
       aria-label={`${c.id}: ${fora ? 'fora do escopo' : rotuloStatus(reg.status, sec.acao)}`}
-      onClick={() => abrir(c.id)} />
+      onClick={() => abrir(c.id)}>{larga && COLUNA_SEQ[c.id] ? <span className="seq">{COLUNA_SEQ[c.id]}</span> : null}</button>
   )
 }
 

@@ -296,3 +296,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gerar form{padding-bottom:14px}
 .gerar .largo{flex-basis:100%}
 .btn.perigo{background:var(--em-forte);border-color:var(--em-forte);color:#fff;font-weight:700}
+.cel-chapa{display:grid;place-items:center}
+.cel-chapa .seq{font:700 11px/1 Montserrat,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.cel-chapa[style*="--sb"] .seq{color:#fff}
