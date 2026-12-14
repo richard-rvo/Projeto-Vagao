@@ -47,3 +47,13 @@ describe('dias úteis', () => {
     expect(diasUteisEntre('2026-12-07', '2026-12-14')).toBe(5)
   })
 })
+
+describe('escopo do report', () => {
+  it('Vagão 02: 176 chapas de fundo (sem a fileira sob a comporta)', async () => {
+    const { VAGAO_POR_ID, vagaoAberto } = await import('../dados/vagoes')
+    const { foraDoReport } = await import('../dados/secoes')
+    const v = vagaoAberto(VAGAO_POR_ID['vagao-02'])
+    expect(v.chapas).toHaveLength(212)
+    expect(v.chapas.filter(c => !foraDoReport(c))).toHaveLength(176)
+  })
+})

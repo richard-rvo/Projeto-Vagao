@@ -110,6 +110,9 @@ const PISO: (string | null)[][] = [
   semCalota(fileiraPiso()),
   semCalota(linha(R(809, 2), R(827, 12), R(827, 4), R(811, 4), R(827, 4), R(827, 12), R(809, 2))),
 ]
+/** Fileira mais baixa do fundo (sob a comporta): fica fora do escopo do report (OPR conta 176 de 212). */
+export const LINHA_SOB_COMPORTA = PISO.length
+export const foraDoReport = (c: { secaoId: string; linha: number }) => c.secaoId.startsWith('FUNDO-') && c.linha === LINHA_SOB_COMPORTA
 type Corte = { cols: [number, number]; borda: [number, number] }
 /** Limites de coluna de cada seção do fundo: [início, fim) nas fileiras de 40 e na borda de 20. */
 export const CORTES_FUNDO: Corte[] = [

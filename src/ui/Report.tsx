@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { SECAO_DE, useApp, useVagao } from '../app/store'
 import type { LinhaPlano } from '../app/nuvem'
+import { foraDoReport } from '../dados/secoes'
 import { hojeISO, registro } from '../dominio/estado'
 import { csv } from '../dominio/historico'
 import { rotuloStatus } from '../dominio/progresso'
@@ -20,7 +21,9 @@ export function Report() {
   const plano = useApp(s => s.plano[s.vagaoId]) ?? SEM_PLANO
   const nav = useApp(s => s.nav)
   const secao = nav.nivel === 'secao' ? vagao.secoes.find(s => s.id === nav.secaoId) ?? null : null
-  const chapas = useMemo(() => (secao ? vagao.chapas.filter(c => c.secaoId === secao.id) : vagao.chapas), [vagao, secao])
+  const todas = useMemo(() => (secao ? vagao.chapas.filter(c => c.secaoId === secao.id) : vagao.chapas), [vagao, secao])
+  /** no report entram só as chapas do escopo (sem a fileira sob a comporta) */
+  const chapas = useMemo(() => todas.filter(c => !foraDoReport(c)), [todas])
   const hoje = hojeISO()
   const r = useMemo(() => montarReport(chapas, estado, plano, hoje), [chapas, estado, plano, hoje])
   const escopo = secao ? secao.nome : vagao.escopo
@@ -69,7 +72,7 @@ export function Report() {
         <Diario serie={r.serie} plano={plano} hoje={hoje} />
       </section>
 
-      <Mapa chapas={chapas} estado={estado} />
+      <Mapa chapas={todas} estado={estado} />
     </main>
   )
 }
@@ -196,8 +199,9 @@ function Mapa({ chapas, estado }: { chapas: Chapa[]; estado: EstadoSalvo }) {
               <div className="mapa-grade" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {cs.map(c => {
                   const reg = registro(estado, c.id)
-                  return <button key={c.id} className="cel-chapa" style={{ gridRow: c.linha, gridColumn: c.coluna, background: reg.status === 'pendente' ? 'var(--ln)' : corStatus(reg.status, sec.acao) }}
-                    title={`${c.id} · ${rotuloStatus(reg.status, sec.acao)}${reg.data ? ' · ' + dataBR(reg.data) : ''}`} onClick={() => abrir(c.id)} />
+                  const fora = foraDoReport(c)
+                  return <button key={c.id} className={'cel-chapa' + (fora ? ' fora' : '')} style={{ gridRow: c.linha, gridColumn: c.coluna, background: fora ? undefined : reg.status === 'pendente' ? 'var(--ln)' : corStatus(reg.status, sec.acao) }}
+                    title={`${c.id} · ${fora ? 'fora do escopo do report' : rotuloStatus(reg.status, sec.acao)}${reg.data ? ' · ' + dataBR(reg.data) : ''}`} onClick={() => abrir(c.id)} />
                 })}
               </div>
             </div>
@@ -210,6 +214,7 @@ function Mapa({ chapas, estado }: { chapas: Chapa[]; estado: EstadoSalvo }) {
         <span className="st"><i className="dot" style={{ background: 'var(--ok)' }} />Trocada</span>
         <span className="st"><i className="dot" style={{ background: 'var(--am)' }} />Em andamento</span>
         <span className="st"><i className="dot" style={{ background: 'var(--ln)' }} />A executar</span>
+        <span className="st"><i className="dot cel-chapa fora" />Fora do escopo (sob a comporta)</span>
       </div>
     </section>
   )
