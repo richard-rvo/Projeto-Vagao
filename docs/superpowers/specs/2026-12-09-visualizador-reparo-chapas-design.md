@@ -5,8 +5,7 @@ Data: 2026-12-09 · Status: aprovado
 ## 1. Intenção
 
 O usuário (responsável pelo reparo) vai trocar ou reparar **todas** as chapas de
-desgaste (wear panels) do desenho do carro de apagamento de coque (Quenching Car) da
-CSP — Companhia Siderúrgica do Pecém. Ele quer um app 3D para **acompanhar o
+desgaste (wear panels) de um carro de apagamento de coque (Quenching Car). Ele quer um app 3D para **acompanhar o
 progresso**: ver o carro inteiro, entrar numa seção, ver cada chapa e marcar as que
 já foram feitas, com visual e animações que deixem o andamento evidente de relance.
 
@@ -16,7 +15,7 @@ nem de campo.
 ## 2. Referências (em `docs/referencias/`)
 
 - `CSP-1-AC-351-EM132-04932-wear-panel-GA.pdf` — desenho geral, vista explodida
-  (POSCO E&C / CSP, "Quenching Car – Wear Panel – General Drawing").
+  ("Quenching Car – Wear Panel – General Drawing").
 - `lista-chapas.csv` — **lista oficial** do usuário: seção, posição, modelo, quantidade
   (Comportas, Galerias, Lados). **Fonte da verdade** para quantidades; onde diverge
   do desenho, vale a lista.

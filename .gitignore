@@ -4,3 +4,6 @@ dist
 .superpowers/
 .vercel
 .env*
+
+# apresentações internas (fora do repositório)
+docs/*.pptx
