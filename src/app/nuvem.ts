@@ -26,7 +26,14 @@ export function aoMudarSessao(fn: (s: Session | null) => void) {
 export async function entrar(email: string, senha: string): Promise<string | null> {
   if (!sb) return 'Banco indisponível.'
   const { error } = await sb.auth.signInWithPassword({ email, password: senha })
-  return error ? 'E-mail ou senha incorretos.' : null
+  if (!error) return null
+  // o motivo real ajuda a resolver (usuário não confirmado é o caso mais comum)
+  if (error.code === 'email_not_confirmed')
+    return 'Este usuário ainda não foi confirmado. No Supabase: Authentication › Users › … › Confirm user (ou recrie com "Auto confirm").'
+  if (error.code === 'invalid_credentials') return 'E-mail ou senha incorretos.'
+  if (error.status === 0 || /fetch|network/i.test(error.message)) return 'Sem conexão com o banco. Verifique a internet e tente de novo.'
+  if (error.status === 429) return 'Muitas tentativas. Aguarde um minuto e tente de novo.'
+  return `Não foi possível entrar: ${error.message}`
 }
 
 export async function sair() { await sb?.auth.signOut() }
