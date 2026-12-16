@@ -17,17 +17,19 @@
 .resumo .situacao dd{text-transform:capitalize}
 .resumo .atrasado dd,.report .negativo{color:var(--em-ink)}
 .resumo .adiantado dd,.resumo .no-prazo dd{color:#2F7D3E}
-.resumo .a-iniciar dd{color:var(--mu)}
-.resumo .a-iniciar dd::first-letter{text-transform:uppercase}
+.resumo .a-iniciar dd,.resumo .em-operação dd{color:var(--mu)}
+.resumo .a-iniciar dd::first-letter,.resumo .em-operação dd::first-letter{text-transform:uppercase}
 
 .fases{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .fases li{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 56px;align-items:center;gap:16px}
 .fase{font-size:14px;line-height:1.35}
 .fase b{color:var(--vg-ink);margin-right:2px}
 .fase small{display:block;font-size:12px;color:var(--mu)}
-.trilho{position:relative;height:18px}
-.trilho .barra{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--vg) 22%,#fff);border-radius:4px;overflow:hidden}
-.trilho .barra i{display:block;height:100%;background:var(--vg)}
+.fase small.real{color:var(--ink);font-weight:600}
+.trilho{position:relative;height:30px}
+.trilho .publicado{position:absolute;top:0;height:12px;background:color-mix(in srgb,var(--vg) 30%,#fff);border-radius:4px}
+.trilho .barra{position:absolute;top:17px;height:13px;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.trilho .barra i{display:block;height:100%;background:var(--ink)}
 .trilho .hoje{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}
 .fases .feito{font-size:14px;font-weight:700;text-align:right}
 

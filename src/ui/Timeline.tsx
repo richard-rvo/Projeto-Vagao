@@ -1,8 +1,12 @@
-import { ESCOPO, FASES, MARCOS, SEMANAS, faixa } from '../dados/cronograma'
+import { useMarcas } from '../app/store'
+import { ESCOPO, FASES, MARCOS, META, SEMANAS, TURNOS, chapasDaFase, faixa, projecao } from '../dados/cronograma'
 import { VAGOES, VAGAO_POR_ID } from '../dados/vagoes'
 import { diasUteis } from '../dominio/avanco'
-import { diaMes, plural } from './formatos'
+import { hojeISO } from '../dominio/estado'
+import { progresso } from '../dominio/progresso'
+import { antecipacao, diaMes, plural } from './formatos'
 import './timeline.css'
+import type { CSSProperties } from 'react'
 
 const FERIADOS = [
   { nome: 'Natal', inicio: '2026-12-24', fim: '2026-12-25' },
@@ -22,13 +26,25 @@ const Feriados = () => <>{FERIADOS.map(f => <i key={f.nome} className="feriado" 
 
 /** Visão do projeto, só para leitura: a contingência (fase 01) e os marcos de cada vagão. */
 export function Timeline() {
+  const marcas: Record<string, ReturnType<typeof useMarcas>> = { 'vagao-01': useMarcas('vagao-01'), 'vagao-02': useMarcas('vagao-02') }
+  const hoje = hojeISO()
+  const real = Object.fromEntries(VAGOES.flatMap(v => {
+    const projetadas = projecao(v.id, marcas[v.id], hoje)
+    return FASES.filter(f => f.vagaoId === v.id).map((f, i) => [f.id, projetadas[i]])
+  }))
+  // inversão em vigor: um vagão em reparo, o outro operando até o reparo terminar
+  const turno = TURNOS.at(-1)!
+  const operando = VAGOES.find(v => v.id !== turno.vagaoId)!
+  const fimReparo = projecao(turno.vagaoId, marcas[turno.vagaoId], hoje).map(p => p.fim ?? turno.desde).sort().at(-1)!
   return (
     <main className="timeline">
       <section>
         <h1>Contingência – Vagões 01 e 02</h1>
-        <p className="mu">Sequência P0 → P4 com um vagão sempre em operação · durações em dias úteis</p>
+        <p className="mu">
+          Desde {diaMes(turno.desde)}: {VAGAO_POR_ID[turno.vagaoId].nome} em reparo, meta de {META} chapas por dia útil, e {operando.nome} em operação.
+        </p>
         <div className="quadro">
-          <div className="gantt">
+          <div className="gantt" style={{ '--semanas': SEMANAS.length } as CSSProperties}>
             <div className="linha cabecalho">
               <span />
               <ol>{SEMANAS.map(s => <li key={s.numero}><b>Semana {s.numero}</b>{diaMes(s.inicio)}</li>)}</ol>
@@ -36,6 +52,8 @@ export function Timeline() {
             {FASES.map(f => {
               const dias = plural(diasUteis(f.inicio, f.fim).length, 'dia', 'dias')
               const curta = faixa(f.inicio, f.fim).largura < 15
+              const { inicio, fim, antes } = real[f.id]
+              const p = progresso(chapasDaFase(f), marcas[f.vagaoId])
               return (
                 <div key={f.id} className="linha" data-vagao={f.vagaoId}>
                   <span className="rotulo"><span><b>{f.id}</b> <strong>{VAGAO_POR_ID[f.vagaoId].nome}</strong> – {f.nome}</span></span>
@@ -45,6 +63,12 @@ export function Timeline() {
                       <span className="dias">{dias}</span>
                       <span className="datas">{diaMes(f.inicio)}–{diaMes(f.fim)}</span>
                     </span>
+                    {inicio && (
+                      <span className="real" style={posicao(inicio, fim ?? turno.desde)}>
+                        <i style={{ width: `${(p.concluidas / p.total) * 100}%` }} />
+                        <span>{fim ? `${diaMes(inicio)}–${diaMes(fim)}` : `${diaMes(inicio)}, pausado`} · {antecipacao(antes!)}</span>
+                      </span>
+                    )}
                   </span>
                 </div>
               )
@@ -58,11 +82,17 @@ export function Timeline() {
                     <span className="dias">{VAGAO_POR_ID[o.vagaoId].nome}</span>
                   </span>
                 ))}
+                <span className="real" style={posicao(turno.desde, fimReparo)}>
+                  <span>{operando.nome} desde {diaMes(turno.desde)}</span>
+                </span>
               </span>
             </div>
           </div>
         </div>
-        <p className="mu nota">Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).</p>
+        <p className="mu nota">
+          Barra cheia: cronograma publicado. Barra contornada: início real e projeção a {META} chapas por dia útil.
+          Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
+        </p>
       </section>
 
       {VAGOES.map(v => (

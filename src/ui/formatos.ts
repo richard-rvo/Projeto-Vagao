@@ -12,3 +12,7 @@ export const corStatus = (s: Status, acao: Acao) =>
 export const pctBR = (n: number) => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 export const sinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+
+/** Quanto o início real se afastou do publicado. */
+export const antecipacao = (dias: number) =>
+  dias ? `${plural(Math.abs(dias), 'dia', 'dias')} ${dias > 0 ? 'antes' : 'depois'}` : 'na data publicada'

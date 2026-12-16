@@ -1,4 +1,4 @@
-import type { Periodo } from '../dominio/avanco'
+import { diasUteis, projetar, type Marcas, type Pacote, type Plano } from '../dominio/avanco'
 import { listarChapas } from '../dominio/chapas'
 import type { Chapa } from '../dominio/tipos'
 import { SECOES, foraDoReport } from './secoes'
@@ -24,8 +24,35 @@ export const chapasDaFase = (f: Fase): Chapa[] =>
 
 export const chapasDoReport = (vagaoId: string): Chapa[] => fasesDo(vagaoId).flatMap(chapasDaFase)
 
-export const periodos = (vagaoId: string): Periodo[] =>
-  fasesDo(vagaoId).map(f => ({ inicio: f.inicio, fim: f.fim, ids: chapasDaFase(f).map(c => c.id) }))
+export const pacotes = (vagaoId: string): Pacote[] =>
+  fasesDo(vagaoId).map(f => ({ inicio: f.inicio, ids: chapasDaFase(f).map(c => c.id) }))
+
+/** Meta diária de chapas do vagão em reparo. */
+export const META = 12
+
+/**
+ * Quem está parado em reparo, a partir de cada data (em ordem). A cada inversão das máquinas,
+ * acrescente uma linha. Antes da primeira é histórico: fase de testes, sem previsto.
+ */
+export const TURNOS = [
+  { desde: '2026-12-16', vagaoId: 'vagao-01' },
+]
+
+const HORIZONTE = '2028-12-31'
+
+const diasDeReparo = (vagaoId: string) => TURNOS.flatMap((t, i) => {
+  if (t.vagaoId !== vagaoId) return []
+  const fim = TURNOS[i + 1]?.desde
+  return diasUteis(t.desde, fim ?? HORIZONTE).filter(d => d !== fim)
+})
+
+export const plano = (vagaoId: string): Plano => ({
+  ids: chapasDoReport(vagaoId).map(c => c.id), inicio: TURNOS[0].desde, dias: diasDeReparo(vagaoId), meta: META,
+})
+
+/** Real e projeção de cada pacote do vagão, na ordem do cronograma. */
+export const projecao = (vagaoId: string, marcas: Marcas, hoje: string) =>
+  projetar(pacotes(vagaoId), plano(vagaoId), marcas, hoje)
 
 /** Marcos de longo prazo de cada vagão (só para leitura, na Timeline). */
 export interface Marco { titulo: string; mes: string; detalhe: string }
@@ -60,15 +87,17 @@ export const MARCOS: Record<string, Marco[]> = {
 
 /** Semanas do quadro da contingência, na numeração da apresentação. */
 export const SEMANAS = [
-  ['51', '2026-12-14'], ['52', '2026-12-21'], ['01', '2026-12-28'], ['02', '2027-01-04'],
+  ['50', '2026-12-07'], ['51', '2026-12-14'], ['52', '2026-12-21'], ['01', '2026-12-28'], ['02', '2027-01-04'],
   ['03', '2027-01-11'], ['04', '2027-01-18'], ['05', '2027-01-25'], ['06', '2027-02-01'],
 ].map(([numero, inicio]) => ({ numero, inicio }))
 
 const DIA_MS = 86_400_000
 const dias = (de: string, ate: string) => (Date.parse(ate) - Date.parse(de)) / DIA_MS
 
-/** Posição de um intervalo (inclusivo) no quadro, em % das semanas. */
+/** Posição de um intervalo (inclusivo) no quadro, em % das semanas; o que sobra é cortado. */
 export function faixa(inicio: string, fim: string): { esquerda: number; largura: number } {
   const total = SEMANAS.length * 7
-  return { esquerda: (dias(SEMANAS[0].inicio, inicio) / total) * 100, largura: ((dias(inicio, fim) + 1) / total) * 100 }
+  const corte = (d: number) => Math.min(total, Math.max(0, d))
+  const de = corte(dias(SEMANAS[0].inicio, inicio)), ate = corte(dias(SEMANAS[0].inicio, fim) + 1)
+  return { esquerda: (de / total) * 100, largura: ((ate - de) / total) * 100 }
 }

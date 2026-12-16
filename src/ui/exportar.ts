@@ -1,5 +1,5 @@
 import { SECAO_DE, useApp } from '../app/store'
-import { chapasDoReport, periodos } from '../dados/cronograma'
+import { chapasDoReport, plano } from '../dados/cronograma'
 import { VAGAO_POR_ID } from '../dados/vagoes'
 import { montarAvanco, type Avanco, type Marcas } from '../dominio/avanco'
 import { hojeISO, registro } from '../dominio/estado'
@@ -39,7 +39,7 @@ export function baixarCsv(vagaoId: string) {
   const { dados } = useApp.getState()
   const marcas = dados.chapas[vagaoId] ?? {}
   const hoje = hojeISO()
-  const a = montarAvanco(periodos(vagaoId), marcas, dados.diario[vagaoId] ?? {}, hoje)
+  const a = montarAvanco(plano(vagaoId), marcas, dados.diario[vagaoId] ?? {}, hoje)
   const texto = csv(linhasCsv(VAGAO_POR_ID[vagaoId].nome, a, chapasDoReport(vagaoId), marcas))
   const url = URL.createObjectURL(new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')

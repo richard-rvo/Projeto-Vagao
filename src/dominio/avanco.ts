@@ -4,8 +4,20 @@ import type { RegistroChapa } from './tipos'
 export type Marcas = Record<string, RegistroChapa>
 /** O que a planilha guarda por dia: previsto ajustado à mão (ou null) e o texto dos desvios. */
 export interface LinhaDiario { planejado: number | null; desvio: string }
-/** Trecho do cronograma: as chapas a fazer entre duas datas. */
-export interface Periodo { inicio: string; fim: string; ids: string[] }
+/**
+ * Meta de reparo de um vagão: `meta` chapas em cada um dos `dias` em que ele está parado.
+ * `inicio` é quando a meta passou a valer: o que veio antes é histórico, sem previsto.
+ */
+export interface Plano { ids: string[]; inicio: string; dias: string[]; meta: number }
+/** Pacote do cronograma publicado. */
+export interface Pacote { ids: string[]; inicio: string }
+/** Execução de um pacote: o que já começou e, para o resto, a projeção na meta. */
+export interface Projecao {
+  inicio: string | null
+  fim: string | null
+  /** dias corridos que começou antes do publicado (negativo = depois) */
+  antes: number | null
+}
 
 export interface LinhaDia {
   dia: string
@@ -14,7 +26,7 @@ export interface LinhaDia {
   desvio: number | null
   texto: string
   /** % acumulado */
-  previstoPct: number
+  previstoPct: number | null
   realPct: number | null
 }
 
@@ -24,7 +36,7 @@ export interface Avanco {
   realPct: number
   previstoPct: number
   desvioChapas: number
-  situacao: 'a iniciar' | 'adiantado' | 'no prazo' | 'atrasado'
+  situacao: 'em operação' | 'a iniciar' | 'adiantado' | 'no prazo' | 'atrasado'
   inicio: string
   fim: string
   dias: LinhaDia[]
@@ -54,16 +66,12 @@ const somar = (mapa: Record<string, number>, ate: string) =>
   Object.entries(mapa).reduce((n, [dia, v]) => (dia <= ate ? n + v : n), 0)
 
 /**
- * Previsto × real. O previsto sai do cronograma: cada período divide as suas chapas pelos dias
- * úteis (a sobra nos primeiros). Chapas concluídas antes do início são a partida, e o previsto
- * não muda conforme o real avança. Concluída sem data conta como feita hoje.
+ * Previsto × real. A meta enche os dias de reparo até acabarem as chapas, e não muda conforme o
+ * real avança. Chapas concluídas antes do início são a partida. Concluída sem data conta hoje.
+ * Sem nenhum dia de reparo o vagão está em operação: aparece só o realizado.
  */
-export function montarAvanco(periodos: Periodo[], marcas: Marcas, diario: Record<string, LinhaDiario>, hoje: string): Avanco {
-  const ids = [...new Set(periodos.flatMap(p => p.ids))]
+export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, marcas: Marcas, diario: Record<string, LinhaDiario>, hoje: string): Avanco {
   const total = ids.length
-  const inicio = periodos[0]?.inicio ?? hoje
-  const fim = periodos.at(-1)?.fim ?? hoje
-
   const realDia: Record<string, number> = {}
   const partida = new Set<string>()
   let feitas = 0
@@ -73,38 +81,75 @@ export function montarAvanco(periodos: Periodo[], marcas: Marcas, diario: Record
     const dia = r.data ?? hoje
     realDia[dia] = (realDia[dia] ?? 0) + 1
     feitas++
-    if (r.data && r.data < inicio) partida.add(id)
+    if (r.data && r.data < desde) partida.add(id)
   }
 
   const cota: Record<string, number> = {}
-  for (const p of periodos) {
-    const dias = diasUteis(p.inicio, p.fim)
-    const n = p.ids.filter(id => !partida.has(id)).length
-    dias.forEach((dia, i) => { cota[dia] = (cota[dia] ?? 0) + Math.floor(n / dias.length) + (i < n % dias.length ? 1 : 0) })
+  let resta = total - partida.size
+  for (const dia of reparo) {
+    if (!resta) break
+    cota[dia] = Math.min(meta, resta)
+    resta -= cota[dia]
   }
-  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= inicio) cota[dia] = l.planejado
+  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= desde) cota[dia] = l.planejado
 
-  const previstoAte = (dia: string) => Math.min(total, dia < inicio ? somar(realDia, dia) : partida.size + somar(cota, dia))
+  const comMeta = Object.keys(cota).sort()
+  const operando = !comMeta.length
+  const inicio = comMeta[0] ?? desde
+  const fim = comMeta.at(-1) ?? desde
+  const previstoAte = (dia: string) => Math.min(total, dia < desde ? somar(realDia, dia) : partida.size + somar(cota, dia))
 
-  const dias = [...new Set([...Object.keys(cota), ...Object.keys(realDia), ...Object.keys(diario)])].sort()
+  const dias = [...new Set([...comMeta, ...Object.keys(realDia), ...Object.keys(diario), ...diasUteis(desde, hoje)])].sort()
   const linhas: LinhaDia[] = dias.map(dia => {
-    const previsto = dia < inicio ? null : cota[dia] ?? 0
+    const previsto = cota[dia] ?? null
     const real = dia > hoje ? null : realDia[dia] ?? 0
     return {
       dia, previsto, real,
       desvio: previsto === null || real === null ? null : real - previsto,
       texto: diario[dia]?.desvio ?? '',
-      previstoPct: pct(previstoAte(dia), total),
+      previstoPct: operando ? null : pct(previstoAte(dia), total),
       realPct: dia > hoje ? null : pct(somar(realDia, dia), total),
     }
   })
 
-  const previsto = hoje < inicio ? partida.size : previstoAte(hoje)
+  const previsto = operando ? feitas : hoje < desde ? partida.size : previstoAte(hoje)
   const desvioChapas = feitas - previsto
   return {
     total, feitas, desvioChapas, inicio, fim, dias: linhas,
     realPct: pct(feitas, total),
     previstoPct: pct(previsto, total),
-    situacao: hoje < inicio && !desvioChapas ? 'a iniciar' : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
+    situacao: operando ? 'em operação'
+      : hoje < inicio && !desvioChapas ? 'a iniciar'
+      : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
   }
+}
+
+const DIA_MS = 86_400_000
+
+/**
+ * Quando cada pacote começou e termina. O começo é a primeira chapa marcada (mesmo fora de hora);
+ * o que falta entra em fila, na ordem dos pacotes, `meta` por dia a partir de hoje.
+ */
+export function projetar(pacotes: Pacote[], { ids, dias, meta }: Plano, marcas: Marcas, hoje: string): Projecao[] {
+  const feitasHoje = ids.filter(id => marcas[id] && feita(marcas[id].status) && (marcas[id].data ?? hoje) === hoje).length
+  const fila = dias.filter(d => d >= hoje)
+  let i = 0
+  let vaga = fila[0] === hoje ? Math.max(0, meta - feitasHoje) : meta
+  const proximo = () => {
+    while (i < fila.length && vaga === 0) { i++; vaga = meta }
+    vaga--
+    return fila[i] ?? null
+  }
+
+  return pacotes.map(p => {
+    const datas = p.ids.flatMap(id => {
+      const r = marcas[id]
+      return r && r.status !== 'pendente' ? [r.data ?? hoje] : []
+    }).sort()
+    const faltam = p.ids.filter(id => !marcas[id] || !feita(marcas[id].status)).length
+    const vagas = Array.from({ length: faltam }, proximo)
+    const inicio = datas[0] ?? vagas[0] ?? null
+    const fim = faltam ? vagas.at(-1)! : datas.at(-1) ?? null
+    return { inicio, fim, antes: inicio ? Math.round((Date.parse(p.inicio) - Date.parse(inicio)) / DIA_MS) : null }
+  })
 }

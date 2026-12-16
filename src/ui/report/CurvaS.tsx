@@ -31,7 +31,7 @@ export function CurvaS({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
           </>
         )}
       </svg>
-      <p className="legenda"><span><i className="traco previsto" />Previsto</span><span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
+      <p className="legenda">{dias.some(d => d.previstoPct !== null) && <span><i className="traco previsto" />Previsto</span>}<span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
     </section>
   )
 }
