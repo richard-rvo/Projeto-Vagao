@@ -8,7 +8,7 @@ import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
 import { baixarCsv } from './ui/exportar'
-import { Menu } from './ui/Menu'
+import { BotaoMenu, Menu } from './ui/Menu'
 import { Processo } from './ui/Processo'
 import { Report } from './ui/report/Report'
 import { Timeline } from './ui/Timeline'
@@ -69,14 +69,14 @@ export default function App() {
   const pagina = useApp(s => s.pagina)
   return (
     <div className="app">
-      {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : <Modelo />}
-      <Avisos />
       <Menu>
         {pagina === 'report' && <>
-          <button onClick={() => window.print()}>PDF</button>
-          <button onClick={() => baixarCsv(useApp.getState().vagaoId)}>CSV</button>
+          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={() => window.print()} />
+          <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />
         </>}
       </Menu>
+      {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : <Modelo />}
+      <Avisos />
     </div>
   )
 }

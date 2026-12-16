@@ -57,7 +57,8 @@ Montserrat em tudo, números tabulares. Título de página 32px/800; título de 
 
 ## Layout
 
-Conteúdo à esquerda, submenu estreito à direita (embaixo no celular). Report em duas colunas acima
+Barra de ícones estreita à esquerda (embaixo no celular), com o nome de cada item ao passar o mouse;
+marca no topo e autoria (RV) no pé. Report em duas colunas acima
 de 1100px. Seções separadas por 36px.
 
 ## Components

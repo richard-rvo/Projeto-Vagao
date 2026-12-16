@@ -1,26 +1,51 @@
 import type { ReactNode } from 'react'
 import { useApp, type Pagina, type Sync } from '../app/store'
 
+/** Ícones de traço, 24×24. */
+const ICONES = {
+  report: <path d="M4 4v16h16M7.5 15l3.5-4 3 2.5 4.5-6" />,
+  modelo: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
+  timeline: <path d="M4 6h9M9 12h11M6 18h9" />,
+  pdf: <path d="M13 3H6v18h12V8zm0 0v5h5M12 11v6m-2.5-2.5L12 17l2.5-2.5" />,
+  csv: <path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" />,
+}
+
 const PAGINAS: [Pagina, string][] = [['report', 'Report'], ['modelo', '3D'], ['timeline', 'Timeline']]
 const SITUACAO: Record<Sync, string> = {
   carregando: 'Carregando…', ok: 'Salvo na planilha', salvando: 'Salvando…',
   offline: 'Sem conexão', local: 'Só neste navegador',
 }
+const AUTOR = 'Desenvolvido por Richard Vieira'
 
-/** Submenu à direita (embaixo, no celular): páginas, ações da página e situação da gravação. */
+/** Botão só com ícone; o nome aparece ao passar o mouse ou focar. */
+export function BotaoMenu({ icone, nome, atual, onClick }: { icone: keyof typeof ICONES; nome: string; atual?: boolean; onClick(): void }) {
+  return (
+    <button type="button" data-nome={nome} aria-label={nome} aria-current={atual ? 'page' : undefined} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden>{ICONES[icone]}</svg>
+    </button>
+  )
+}
+
+/** Barra à esquerda (embaixo, no celular): marca, páginas, ações da página, gravação e autoria. */
 export function Menu({ children }: { children?: ReactNode }) {
   const pagina = useApp(s => s.pagina)
   const sync = useApp(s => s.sync)
   const irPagina = useApp.getState().irPagina
   return (
     <aside className="menu">
+      <span className="marca" data-nome="Reparo do Vagão" tabIndex={0}>
+        <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="Reparo do Vagão" width={40} height={40} />
+      </span>
       <nav aria-label="Páginas">
-        {PAGINAS.map(([p, nome]) => (
-          <button key={p} aria-current={pagina === p ? 'page' : undefined} onClick={() => irPagina(p)}>{nome}</button>
-        ))}
+        {PAGINAS.map(([p, nome]) => <BotaoMenu key={p} icone={p} nome={nome} atual={pagina === p} onClick={() => irPagina(p)} />)}
       </nav>
       {children && <div className="menu-acoes">{children}</div>}
-      <span className={`sync sync-${sync}`} role="status">{SITUACAO[sync]}</span>
+      <div className="menu-pe">
+        <span className={`sync sync-${sync}`} role="status" data-nome={SITUACAO[sync]} tabIndex={0}>
+          <span className={sync === 'offline' ? 'alerta' : 'sr'}>{sync === 'offline' ? 'Offline' : SITUACAO[sync]}</span>
+        </span>
+        <span className="autor" data-nome={AUTOR} aria-label={AUTOR} role="img" tabIndex={0}>RV</span>
+      </div>
     </aside>
   )
 }

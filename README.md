@@ -22,7 +22,7 @@
 | **3D** | `#/vagao-02/modelo` | Os vagões em 3D: escolha no topo, abra uma seção e marque as chapas |
 | **Timeline** | `#/timeline` | Fase 01 (contingência) e marcos de cada vagão, só para leitura |
 
-No Report, o PDF (A4 paisagem) e o CSV ficam no submenu à direita.
+No Report, o PDF (A4 paisagem) e o CSV ficam na barra à esquerda.
 
 ## Como o report calcula
 
@@ -65,7 +65,7 @@ src/
 ├── dominio/    regras puras: avanço, dados e fila, chapas, progresso
 ├── dados/      cronograma, seções, layout das chapas e estrutura do vagão
 ├── cena/       cena 3D
-└── ui/         report, timeline, submenu e ficha da chapa
+└── ui/         report, timeline, barra lateral e ficha da chapa
 planilha/       script do Google Sheets
 ```
 
