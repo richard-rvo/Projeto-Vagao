@@ -8,6 +8,6 @@ export const corStatus = (s: Status, acao: Acao) =>
   s === 'concluida' ? (acao === 'reparo' ? 'var(--rp)' : 'var(--ok)')
     : s === 'substituida' ? 'var(--sb)' : s === 'em-andamento' ? 'var(--am)' : 'var(--em)'
 
-/** Percentual com 1 casa, à brasileira: pctBR(1, 212) → "0,5%". */
-export const pctBR = (n: number, total: number) =>
-  total ? `${((n * 100) / total).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'
+/** Percentual com 1 casa, à brasileira: 18.2 → "18,2%". */
+export const pctBR = (n: number) => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+export const sinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')

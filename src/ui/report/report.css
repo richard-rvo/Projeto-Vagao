@@ -1,0 +1,105 @@
+.report{--vg:var(--ye);--vg-ink:var(--ye-ink);overflow-y:auto;padding:28px 36px 56px;display:flex;flex-direction:column;gap:36px;font-variant-numeric:tabular-nums}
+.report[data-vagao=vagao-01]{--vg:var(--mg);--vg-ink:var(--mg)}
+.report header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
+.report h1{margin:0;font:800 32px/1.15 Montserrat,sans-serif;letter-spacing:-.015em;color:var(--vg-ink);text-wrap:balance}
+.report header p{margin:4px 0 0}
+.report h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;font:700 17px/1.3 Montserrat,sans-serif}
+.report h2 small{font-size:13px;font-weight:500;color:var(--mu)}
+.report h3{margin:0 0 6px;font:600 13px/1.3 Montserrat,sans-serif;color:var(--mu);text-align:center}
+
+/* linha de situação: uma faixa só, sem cartões */
+.resumo{display:flex;flex-wrap:wrap;margin:0;padding:16px 0;border-block:1px solid var(--ln);row-gap:16px}
+.resumo>div{padding:0 32px;border-left:1px solid var(--ln)}
+.resumo>div:first-child{padding-left:0;border-left:0}
+.resumo dt{font-size:13px;color:var(--mu)}
+.resumo dd{display:flex;align-items:baseline;gap:8px;margin:0;font:700 26px/1.3 Montserrat,sans-serif;white-space:nowrap}
+.resumo small{font-size:13px;font-weight:500;color:var(--mu)}
+.resumo .situacao dd{text-transform:capitalize}
+.resumo .atrasado dd,.report .negativo{color:var(--em-ink)}
+.resumo .adiantado dd,.resumo .no-prazo dd{color:#2F7D3E}
+.resumo .a-iniciar dd{color:var(--mu)}
+.resumo .a-iniciar dd::first-letter{text-transform:uppercase}
+
+.fases{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.fases li{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 56px;align-items:center;gap:16px}
+.fase{font-size:14px;line-height:1.35}
+.fase b{color:var(--vg-ink);margin-right:2px}
+.fase small{display:block;font-size:12px;color:var(--mu)}
+.trilho{position:relative;height:18px}
+.trilho .barra{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--vg) 22%,#fff);border-radius:4px;overflow:hidden}
+.trilho .barra i{display:block;height:100%;background:var(--vg)}
+.trilho .hoje{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}
+.fases .feito{font-size:14px;font-weight:700;text-align:right}
+
+.colunas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:start}
+.colunas>div{display:grid;gap:36px}
+.curva{display:block;width:100%;height:auto}
+.curva text{fill:var(--mu);font:500 13px Montserrat,sans-serif}
+.curva .grade{stroke:#ECECEC}
+.curva .previsto{fill:none;stroke:#8C8C8C;stroke-width:2;stroke-dasharray:6 4}
+.curva .real{fill:none;stroke:var(--vg);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.curva .ponto{fill:var(--vg)}
+.curva .valor{fill:var(--vg-ink);font-weight:700;font-size:15px;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.curva .linha-hoje{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mu)}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.traco{width:18px;border-top:3px solid var(--vg)}
+.traco.previsto{border-top:2px dashed #8C8C8C}
+.traco.linha-hoje{border-top:2px dotted var(--ink)}
+.cor{width:10px;height:10px;border-radius:2px}
+
+.piso{display:grid;column-gap:6px;align-items:end}
+.outras{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px;align-items:start}
+.grade-chapas{display:grid;gap:2px}
+.chapa{display:grid;place-items:center;aspect-ratio:1;min-height:8px;border:0;border-radius:2px;padding:0;font:700 10px/1 Montserrat,sans-serif}
+.chapa.larga{aspect-ratio:2.06}
+.chapa.escura{color:#fff}
+.chapa:hover{outline:2px solid var(--ink);outline-offset:1px}
+.chapa.fora,.cor.fora{background:repeating-linear-gradient(45deg,#fff 0 2px,var(--ln) 2px 4px)}
+
+.diario .rolagem{position:relative;max-height:max(420px,72vh);overflow:auto;border-bottom:1px solid var(--ln)}
+.diario table{width:100%;border-collapse:collapse;font-size:14px}
+.diario th{position:sticky;top:0;z-index:1;background:#fff;text-align:left;font-size:12px;font-weight:600;color:var(--mu);padding:0 6px 8px;border-bottom:1px solid var(--ln)}
+.diario td{padding:3px 6px;border-bottom:1px solid #EEE;white-space:nowrap}
+.diario .texto{width:100%;white-space:normal}
+.diario tr.hoje{background:color-mix(in srgb,var(--vg) 10%,#fff);font-weight:700}
+.diario tr.futuro td{color:var(--mu)}
+.diario input,.diario textarea{background:transparent;border:1px solid transparent;border-radius:6px;padding:6px;min-height:36px;font-size:14px;font-weight:500}
+.diario input{width:58px}
+.diario textarea{display:block;width:100%;min-width:130px;resize:none;field-sizing:content}
+.diario input:hover,.diario textarea:hover{border-color:var(--ln);background:#fff}
+.diario input:focus,.diario textarea:focus{background:#fff;border-color:var(--ye)}
+.diario textarea:focus{resize:vertical}
+.diario tr.futuro input{color:var(--mu)}
+
+/* a tabela acompanha a rolagem da coluna da curva e do mapa */
+@media(min-width:1101px){.colunas>.diario{position:sticky;top:0}}
+@media(max-width:1100px){.colunas{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .report{padding:20px 16px 32px;gap:28px}
+  .report h1{font-size:24px}
+  .resumo>div{flex:1 1 50%;padding:0 12px 0 0;border-left:0}
+  .resumo dd{font-size:22px;flex-wrap:wrap;white-space:normal}
+  .fases li{grid-template-columns:minmax(0,1fr) 56px;gap:4px 10px}
+  .fases .trilho{grid-column:1/-1;grid-row:2}
+  .curva text{font-size:19px}
+  .curva .valor{font-size:21px}
+  .chapa{font-size:8px}
+  .diario .rolagem{max-height:60vh}
+  .diario td,.diario th{padding-inline:3px}
+  .diario input{width:46px;padding:6px 2px}
+  .diario textarea{min-width:96px}
+}
+
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body,#root{height:auto;overflow:visible}
+  .app{display:block;height:auto}
+  .menu,.toggle,.aviso{display:none!important}
+  .report{overflow:visible;padding:0;gap:20px}
+  .report section{break-inside:avoid-page}
+  .report .diario{break-inside:auto}
+  .diario .rolagem{max-height:none;overflow:visible}
+  .diario textarea::placeholder{color:transparent}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

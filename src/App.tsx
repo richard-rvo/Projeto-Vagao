@@ -7,6 +7,7 @@ import { Cena } from './cena/Cena'
 import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
+import { baixarCsv } from './ui/exportar'
 import { Menu } from './ui/Menu'
 import { Processo } from './ui/Processo'
 import { Report } from './ui/report/Report'
@@ -70,7 +71,12 @@ export default function App() {
     <div className="app">
       {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : <Modelo />}
       <Avisos />
-      <Menu />
+      <Menu>
+        {pagina === 'report' && <>
+          <button onClick={() => window.print()}>PDF</button>
+          <button onClick={() => baixarCsv(useApp.getState().vagaoId)}>CSV</button>
+        </>}
+      </Menu>
     </div>
   )
 }
