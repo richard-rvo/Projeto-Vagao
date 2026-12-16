@@ -11,3 +11,4 @@ export const corStatus = (s: Status, acao: Acao) =>
 /** Percentual com 1 casa, à brasileira: 18.2 → "18,2%". */
 export const pctBR = (n: number) => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 export const sinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
