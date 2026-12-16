@@ -13,8 +13,8 @@ endereço fica no código do site. Se algo for apagado, recupere em **Arquivo �
    abas `Chapas` e `Diario` e lança o realizado de 07 a 11/12.
 4. **Implantar › Nova implantação › App da Web**, com *Executar como: eu* e
    *Quem pode acessar: qualquer pessoa*.
-5. Copie a URL terminada em `/exec` e coloque em `VITE_SHEETS_URL` (arquivo `.env.local`) ou como
-   padrão em `src/app/planilha.ts`.
+5. Copie a URL terminada em `/exec` e coloque como padrão em `src/app/planilha.ts`. É o que vale para
+   o site publicado; o arquivo `.env.local` (`VITE_SHEETS_URL`) só funciona no seu computador.
 
 Ao mudar o script, use **Implantar › Gerenciar implantações › editar › Nova versão**; a URL continua
 a mesma.

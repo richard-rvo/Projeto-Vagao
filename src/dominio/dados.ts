@@ -41,6 +41,8 @@ const STATUS: Record<string, Status> = {
   concluida: 'concluida', substituida: 'substituida',
 }
 const texto = (v: unknown) => String(v ?? '').trim()
+// limites do script (planilha/Code.gs): acima disso ele recusa o envio inteiro
+const longo = (v: unknown) => texto(v).slice(0, 500)
 const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /** AAAA-MM-DD ou dd/mm/aaaa (digitado na planilha); inválida = null. */
@@ -59,14 +61,14 @@ export function lerRemoto(bruto: unknown): Dados {
     const vagao = texto(l.vagao).toLowerCase()
     const chapa = texto(l.chapa).toUpperCase()
     const status = STATUS[semAcento(texto(l.status).toLowerCase())]
-    if (/^vagao-0[12]$/.test(vagao) && chapa && status) ops.push({ aba: 'Chapas', vagao, chapa, status, data: dia(l.data), obs: texto(l.obs) })
+    if (/^vagao-0[12]$/.test(vagao) && chapa && status) ops.push({ aba: 'Chapas', vagao, chapa, status, data: dia(l.data), obs: longo(l.obs) })
   }
   for (const l of r.diario as Record<string, unknown>[]) {
     const vagao = texto(l.vagao).toLowerCase()
     const d = dia(l.dia)
     const n = texto(l.planejado) === '' ? NaN : Number(l.planejado)
     if (/^vagao-0[12]$/.test(vagao) && d)
-      ops.push({ aba: 'Diario', vagao, dia: d, planejado: Number.isInteger(n) && n >= 0 ? n : null, desvio: texto(l.desvio) })
+      ops.push({ aba: 'Diario', vagao, dia: d, planejado: Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null, desvio: longo(l.desvio) })
   }
   return aplicar(DADOS_VAZIOS, ops)
 }

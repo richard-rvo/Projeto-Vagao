@@ -43,3 +43,12 @@ test('cópia local corrompida vira o padrão', () => {
   expect(lerJson(null, [])).toEqual([])
   expect(lerJson('[1]', [])).toEqual([1])
 })
+
+test('valor digitado além do limite do script não trava o envio', () => {
+  const d = lerRemoto({
+    chapas: [{ vagao: 'vagao-02', chapa: 'FUNDO-01-L1-C01', status: 'concluida', data: '', obs: 'x'.repeat(600) }],
+    diario: [{ vagao: 'vagao-02', dia: '2026-12-16', planejado: 5000, desvio: 'y'.repeat(600) }],
+  })
+  expect(d.chapas['vagao-02']['FUNDO-01-L1-C01'].obs).toHaveLength(500)
+  expect(d.diario['vagao-02']['2026-12-16']).toEqual({ planejado: null, desvio: 'y'.repeat(500) })
+})
