@@ -125,39 +125,4 @@ const fundos: Secao[] = CORTES_FUNDO.map(({ cols: [c0, c1], borda: [b0, b1] }, i
   sub: [sub(null, `Fundo ${n2(i)}`, PISO.map((l, k) => (k === 0 ? l.slice(b0, b1) : l.slice(c0, c1))))],
 }))
 
-/*
- * Migração de IDs salvos. Todos passam por uma posição global (linha 1-based; coluna 0-based na
- * fileira de 40, ou índice na borda) e voltam a um ID atual.
- * - PISO-L{l}-C{c}: antes da divisão do fundo (uma seção de 40 colunas, borda de 18).
- * - FUNDO-0{n}-…, dados versao 1: cortes 13|14|13 e borda de 18 (sem as 812).
- * A borda antiga (814 ×8, 815 ×2, 814 ×8) cabe na atual pulando a 812 da ponta (+1). Chapa que
- * deixou de existir (fileira 5 sob as calotas) vira um ID inexistente: é descartada com aviso e
- * cópia (persistencia.ts), nunca cai em outra chapa.
- */
-const CORTES_V1: Corte[] = [{ cols: [0, 13], borda: [0, 6] }, { cols: [13, 27], borda: [6, 12] }, { cols: [27, 40], borda: [12, 18] }]
-const pad2 = (n: number) => String(n).padStart(2, '0')
-
-function idAtual(l: number, c: number, original: string): string {
-  if (!PISO[l - 1]?.[c]) return `REMOVIDA:${original}`
-  const i = CORTES_FUNDO.findIndex(f => c < (l === 1 ? f.borda[1] : f.cols[1]))
-  const c0 = l === 1 ? CORTES_FUNDO[i].borda[0] : CORTES_FUNDO[i].cols[0]
-  return `FUNDO-${n2(i)}-L${l}-C${pad2(c - c0 + 1)}`
-}
-
-export function migrarId(id: string, versao = 2): string {
-  const p = id.match(/^PISO-L(\d+)-C(\d+)$/)
-  if (p) {
-    const l = Number(p[1]), c = Number(p[2]) - 1
-    return idAtual(l, l === 1 ? c + 1 : c, id)
-  }
-  const f = versao < 2 && id.match(/^FUNDO-0([123])-L(\d+)-C(\d+)$/)
-  if (f) {
-    const corte = CORTES_V1[Number(f[1]) - 1]
-    const l = Number(f[2])
-    const c = (l === 1 ? corte.borda[0] : corte.cols[0]) + Number(f[3]) - 1
-    return idAtual(l, l === 1 ? c + 1 : c, id)
-  }
-  return id
-}
-
 export const SECOES: Secao[] = [...comportas, ...galerias, ...lados, ...fundos]

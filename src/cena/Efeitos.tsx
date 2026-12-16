@@ -13,10 +13,10 @@ import { Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCa
 export function Efeitos() {
   const scene = useThree(s => s.scene)
   useEffect(() => useApp.subscribe((s, antes) => {
-    if (s.estado === antes.estado || reduzMovimento()) return
-    for (const [id, r] of Object.entries(s.estado.chapas)) {
-      if (s.vagaoId !== antes.vagaoId) return // outro vagão carregado: nada foi concluído agora
-      const era = antes.estado.chapas[id]?.status
+    // outro vagão aberto: nada foi concluído agora
+    if (s.dados === antes.dados || s.vagaoId !== antes.vagaoId || reduzMovimento()) return
+    for (const [id, r] of Object.entries(s.dados.chapas[s.vagaoId] ?? {})) {
+      const era = antes.dados.chapas[s.vagaoId]?.[id]?.status
       if (!feita(r.status) || (era && feita(era))) continue
       const m = scene.getObjectByName(id)
       if (!m) continue

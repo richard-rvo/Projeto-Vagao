@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { listarChapas } from '../dominio/chapas'
-import { SECOES, migrarId } from './secoes'
+import { SECOES } from './secoes'
 
 const chapas = listarChapas(SECOES)
 
@@ -93,46 +93,6 @@ test('fundo: Fundo 02 começa na calota 01; o divisor fica no meio dela', () => 
   expect(x0[0]).toBeCloseTo(-8, 6)
   expect(x0[1]).toBeCloseTo(-8 + 12 * col, 6)
   expect(x0[2]).toBeCloseTo(-8 + 28 * col, 6)
-})
-
-describe('migração dos IDs do fundo', () => {
-  const ids = new Set(chapas.map(c => c.id))
-  const modelo = Object.fromEntries(chapas.map(c => [c.id, c.modelo]))
-  /** fundo como era na versão 1: borda de 18 e cortes 13|14|13 */
-  const V1_BORDA = [...R('P814', 8), 'P815', 'P815', ...R('P814', 8)]
-  const V1_CORTES = [[0, 13, 0, 6], [13, 27, 6, 12], [27, 40, 12, 18]]
-  const fileira = () => [...R('P808', 2), ...R('P826', 16), ...R('P810', 4), ...R('P826', 16), ...R('P808', 2)]
-  const ultima = [...R('P809', 2), ...R('P827', 10), null, null, ...R('P827', 4), ...R('P811', 4), ...R('P827', 4), null, null, ...R('P827', 10), 'P809', 'P809']
-  const v1 = [V1_BORDA, fileira(), fileira(), fileira(), fileira(), ultima]
-
-  test('dados versão 1: cada chapa vai para a mesma chapa física; as 4 sob as calotas são descartadas', () => {
-    const antigos = V1_CORTES.flatMap(([c0, c1, b0, b1], i) => v1.flatMap((l, li) =>
-      l.slice(li === 0 ? b0 : c0, li === 0 ? b1 : c1).flatMap((x, ci) =>
-        x ? [{ id: `FUNDO-0${i + 1}-L${li + 1}-C${String(ci + 1).padStart(2, '0')}`, x }] : [])))
-    expect(antigos).toHaveLength(214)
-    const novos = antigos.map(a => ({ ...a, novo: migrarId(a.id, 1) }))
-    const removidos = novos.filter(n => !ids.has(n.novo))
-    expect(removidos.map(r => r.id)).toEqual(['FUNDO-01-L5-C13', 'FUNDO-02-L5-C01', 'FUNDO-02-L5-C14', 'FUNDO-03-L5-C01'])
-    for (const r of removidos) expect(r.novo).toMatch(/^REMOVIDA:/)
-    const mantidos = novos.filter(n => ids.has(n.novo))
-    expect(new Set(mantidos.map(n => n.novo)).size).toBe(210)
-    for (const n of mantidos) expect(modelo[n.novo]).toBe(n.x)
-    expect(migrarId('FUNDO-02-L2-C01', 1)).toBe('FUNDO-02-L2-C02')
-    expect(migrarId('FUNDO-01-L1-C01', 1)).toBe('FUNDO-01-L1-C02')
-    expect(migrarId('FUNDO-03-L1-C06', 1)).toBe('FUNDO-03-L1-C05')
-  })
-
-  test('dados versão 2 não mudam; outras seções nunca mudam', () => {
-    expect(migrarId('FUNDO-02-L2-C01', 2)).toBe('FUNDO-02-L2-C01')
-    expect(migrarId('COMPORTA-01-L1-C01', 1)).toBe('COMPORTA-01-L1-C01')
-  })
-
-  test('IDs do piso antigo (antes da divisão) vão direto para o fundo atual', () => {
-    expect(migrarId('PISO-L2-C14', 1)).toBe('FUNDO-02-L2-C02')
-    expect(migrarId('PISO-L1-C18', 1)).toBe('FUNDO-03-L1-C05')
-    expect(migrarId('PISO-L1-C01', 1)).toBe('FUNDO-01-L1-C02')
-    expect(migrarId('PISO-L6-C13', 1)).toMatch(/^REMOVIDA:/)
-  })
 })
 
 test('lados: pilhas por coluna como no desenho (traseira → frente)', () => {

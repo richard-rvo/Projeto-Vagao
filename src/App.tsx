@@ -1,15 +1,17 @@
 import { useEffect } from 'react'
-import { SECAO_DE, useApp, useVagao } from './app/store'
+import { SECAO_DE, useApp } from './app/store'
 import { SECOES } from './dados/secoes'
+import { statusDa } from './dominio/progresso'
 import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
 import { Avisos } from './ui/Avisos'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
-import { Graficos } from './ui/Graficos'
-import { Report } from './ui/Report'
-import { PainelLateral } from './ui/PainelLateral'
+import { Menu } from './ui/Menu'
 import { Processo } from './ui/Processo'
+import { Report } from './ui/report/Report'
+import { Timeline } from './ui/Timeline'
+import { ToggleVagao } from './ui/ToggleVagao'
 
 if (import.meta.env.DEV) (window as unknown as { useApp: typeof useApp }).useApp = useApp
 
@@ -25,9 +27,7 @@ function useTeclado() {
       if (e.key === 'Escape') {
         if (st.selecionada) st.selecionar(null)
         else st.enviar({ tipo: 'voltar' })
-      } else if (st.selecionada && TECLAS[e.key]) {
-        // só as chapas de fundo podem ser substituídas
-        if (TECLAS[e.key] === 'substituida' && SECAO_DE[st.selecionada].acao !== 'reparo') return
+      } else if (st.selecionada && TECLAS[e.key] && statusDa(SECAO_DE[st.selecionada].acao).includes(TECLAS[e.key])) {
         st.definirStatus(st.selecionada, TECLAS[e.key])
       }
     }
@@ -37,42 +37,40 @@ function useTeclado() {
 }
 
 const DICAS = {
-  geral: 'Clique no carro para aproximar · arraste para girar',
+  geral: 'Clique num vagão para aproximar · arraste para girar',
   carro: 'Clique numa seção para abrir · Esc volta',
-  secao: 'Passe o mouse nas chapas · clique para selecionar · 1 2 3 (4 no fundo) definem o status · Esc volta',
+  secao: 'Clique numa chapa para selecionar · 1 2 3 (4 no fundo) definem o status · Esc volta',
 }
 
-function Topo() {
+function Modelo() {
   const nav = useApp(s => s.nav)
-  const vagao = useVagao()
   const enviar = useApp(s => s.enviar)
-  const secao = nav.secaoId ? SECOES.find(s => s.id === nav.secaoId) : null
+  const secao = SECOES.find(s => s.id === nav.secaoId)
   return (
-    <div className="topo">
-      <h1 className="titulo"><img className="marca" src={import.meta.env.BASE_URL + "favicon.svg"} alt="" width={36} height={36} />Reparo do Vagão</h1>
-      {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>← Voltar</button>}
-      <div className="mig">Carro de apagamento · <b>{vagao.nome}</b>{secao && <> › <b>{secao.nome}</b></>}</div>
-      <Processo />
-    </div>
+    <main id="cena">
+      <Cena />
+      <Etiquetas />
+      <div className="topo">
+        <ToggleVagao comAmbos />
+        {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>Voltar</button>}
+        {secao && <b className="secao-aberta">{secao.nome}</b>}
+        <Processo />
+      </div>
+      <CartaoHover />
+      <FichaChapa />
+      <div className="dica">{DICAS[nav.nivel]}</div>
+    </main>
   )
 }
 
 export default function App() {
   useTeclado()
-  const nivel = useApp(s => s.nav.nivel)
   const pagina = useApp(s => s.pagina)
   return (
-    <div className={`app pg-${pagina}`}>
-      {pagina === 'report' ? <Report /> : pagina === 'graficos' ? <Graficos /> : <main id="cena">
-        <Cena />
-        <Etiquetas />
-        <Topo />
-        <CartaoHover />
-        <FichaChapa />
-        <Avisos />
-        <div className="dica">{DICAS[nivel]}</div>
-      </main>}
-      <PainelLateral />
+    <div className="app">
+      {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : <Modelo />}
+      <Avisos />
+      <Menu />
     </div>
   )
 }

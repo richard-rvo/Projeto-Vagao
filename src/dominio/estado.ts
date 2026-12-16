@@ -1,10 +1,7 @@
-import type { Desvio, EstadoSalvo, RegistroChapa, Status } from './tipos'
+import type { Marcas } from './avanco'
+import type { RegistroChapa, Status } from './tipos'
 
-const PADRAO: RegistroChapa = { status: 'pendente', data: null, obs: '' }
-
-export function estadoVazio(carro = 'QC-01'): EstadoSalvo {
-  return { versao: 2, carro, chapas: {}, desvios: {}, ultimoBackup: null }
-}
+const PENDENTE: RegistroChapa = { status: 'pendente', data: null, obs: '' }
 
 /** Chapa terminada: reparada/trocada ou substituída. */
 export const feita = (s: Status) => s === 'concluida' || s === 'substituida'
@@ -23,42 +20,10 @@ export function dataValida(s: string): boolean {
   return dt.getUTCFullYear() === a && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
 }
 
-export function registro(e: EstadoSalvo, id: string): RegistroChapa {
-  return e.chapas[id] ?? PADRAO
-}
+export const registro = (m: Marcas, id: string): RegistroChapa => m[id] ?? PENDENTE
 
-function comRegistro(e: EstadoSalvo, id: string, r: RegistroChapa): EstadoSalvo {
-  const chapas = { ...e.chapas }
-  if (r.status === 'pendente' && !r.obs) delete chapas[id]
-  else chapas[id] = r
-  return { ...e, chapas }
-}
-
-export function definirStatus(e: EstadoSalvo, id: string, s: Status, hoje: string): EstadoSalvo {
-  const r = registro(e, id)
+/** Novo status da chapa: a data é a da primeira conclusão e some se ela voltar atrás. */
+export function comStatus(r: RegistroChapa, s: Status, hoje: string): RegistroChapa {
   const data = feita(s) ? (feita(r.status) && r.data ? r.data : hoje) : null
-  return comRegistro(e, id, { ...r, status: s, data })
-}
-
-export function definirData(e: EstadoSalvo, id: string, data: string | null): EstadoSalvo {
-  if (data !== null && !dataValida(data)) return e
-  return comRegistro(e, id, { ...registro(e, id), data })
-}
-
-export function definirObs(e: EstadoSalvo, id: string, obs: string): EstadoSalvo {
-  return comRegistro(e, id, { ...registro(e, id), obs })
-}
-
-export function adicionarDesvio(e: EstadoSalvo, secaoId: string, d: Desvio): EstadoSalvo {
-  const texto = d.texto.trim()
-  if (!texto || !dataValida(d.data)) return e
-  return { ...e, desvios: { ...e.desvios, [secaoId]: [...(e.desvios[secaoId] ?? []), { ...d, texto }] } }
-}
-
-export function removerDesvio(e: EstadoSalvo, secaoId: string, id: string): EstadoSalvo {
-  const resto = (e.desvios[secaoId] ?? []).filter(d => d.id !== id)
-  const desvios = { ...e.desvios }
-  if (resto.length) desvios[secaoId] = resto
-  else delete desvios[secaoId]
-  return { ...e, desvios }
+  return { ...r, status: s, data }
 }

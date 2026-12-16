@@ -1,14 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { CHAPA_POR_ID, SECAO_DE, useApp } from '../app/store'
+import { CHAPA_POR_ID, SECAO_DE, useApp, useMarcas } from '../app/store'
 import { feita, registro } from '../dominio/estado'
 import { rotuloStatus, statusDa } from '../dominio/progresso'
 import { corStatus, dataBR } from './formatos'
 
 function Info({ id }: { id: string }) {
-  const estado = useApp(s => s.estado)
+  const marcas = useMarcas()
   const c = CHAPA_POR_ID[id]
   const sec = SECAO_DE[id]
-  const r = registro(estado, id)
+  const r = registro(marcas, id)
   return (
     <>
       <div className="cid">{id}</div>
@@ -46,11 +46,11 @@ export function CartaoHover() {
 /** Ficha fixa da chapa selecionada: status, data e observação. */
 export function FichaChapa() {
   const id = useApp(s => s.selecionada)
-  const estado = useApp(s => s.estado)
+  const marcas = useMarcas()
   const { definirStatus, definirData, definirObs, selecionar } = useApp.getState()
   if (!id) return null
   const sec = SECAO_DE[id]
-  const r = registro(estado, id)
+  const r = registro(marcas, id)
   return (
     <div className="ficha" role="dialog" aria-label={`Chapa ${id}`}>
       <div className="fh">
@@ -67,10 +67,10 @@ export function FichaChapa() {
       </div>
       <label htmlFor="ficha-data">Data da conclusão
         <input id="ficha-data" type="date" min="2020-01-01" max="2099-12-31" value={r.data ?? ''} disabled={!feita(r.status)}
-          onChange={e => e.target.value && definirData(id, e.target.value)} />
+          onChange={e => definirData(id, e.target.value)} />
       </label>
       <label htmlFor="ficha-obs" className="col">Observação
-        <textarea id="ficha-obs" rows={2} value={r.obs} placeholder="Ex.: furo ovalizado, fixação trocada, desvio encontrado"
+        <textarea id="ficha-obs" rows={2} maxLength={500} value={r.obs} placeholder="Ex.: furo ovalizado, fixação trocada, desvio encontrado"
           onChange={e => definirObs(id, e.target.value)} />
       </label>
     </div>
