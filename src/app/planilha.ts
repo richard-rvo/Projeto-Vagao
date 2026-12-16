@@ -1,0 +1,35 @@
+import { lerRemoto, type Dados, type Op } from '../dominio/dados'
+
+/** App da Web da planilha (planilha/README.md). Sem URL, o site guarda só no navegador. */
+export const URL_PLANILHA: string = import.meta.env.VITE_SHEETS_URL ?? ''
+
+export const ativo = typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && !!URL_PLANILHA
+
+const LOTE = 500
+const prazo = () => AbortSignal.timeout(15_000)
+
+/** Lança se a resposta não for o JSON do script (ex.: tela de login do Google) ou se vier `erro`. */
+export function interpretar(corpo: string): unknown {
+  const r = JSON.parse(corpo) as { erro?: string } | null
+  if (!r || typeof r !== 'object' || r.erro) throw new Error(r?.erro ?? 'Resposta inesperada da planilha.')
+  return r
+}
+
+async function resposta(r: Response) {
+  if (!r.ok) throw new Error(`A planilha respondeu ${r.status}.`)
+  return interpretar(await r.text())
+}
+
+export async function ler(f: typeof fetch = fetch, url = URL_PLANILHA): Promise<Dados> {
+  return lerRemoto(await resposta(await f(url, { cache: 'no-store', signal: prazo() })))
+}
+
+export async function gravar(ops: Op[], f: typeof fetch = fetch, url = URL_PLANILHA): Promise<void> {
+  for (let i = 0; i < ops.length; i += LOTE) {
+    // text/plain evita a pré-consulta do CORS, que o Apps Script não responde
+    await resposta(await f(url, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ops: ops.slice(i, i + LOTE) }), signal: prazo(),
+    }))
+  }
+}
