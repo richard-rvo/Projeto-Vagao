@@ -6,7 +6,7 @@ import { useProcesso, type Fase } from '../../app/processo'
 import { CARRO } from '../../dados/estrutura'
 import { geometriaPedaco, materialCoque, materialParticulas } from './materiais'
 import { Particulas } from './Particulas'
-import { AGUA, GUIA, calorEm, gerarCarga, posicaoEm, superficie, xGuia, type Carga } from './simulacao'
+import { AGUA, GUIA, calorEm, gerarCarga, passo, posicaoEm, superficie, xGuia, type Carga } from './simulacao'
 
 const semRaycast = () => null
 const L = CARRO.comprimento
@@ -126,9 +126,9 @@ export function Coque() {
   const estado = useRef({ fase: 'vazio' as Fase, t: 0, escrito: new Uint8Array(0), sobraVapor: 0, sobraChama: 0 })
 
   useFrame((st, dtBruto) => {
-    const dt = Math.min(dtBruto, 0.05)
     const e = estado.current
     const proc = useProcesso.getState()
+    const dt = passo(dtBruto, proc.fase === 'carregando' || proc.fase === 'apagando')
     const c = carga
     const calor = geo.attributes.aCalor as THREE.InstancedBufferAttribute
     const k = calor.array as Float32Array

@@ -129,6 +129,9 @@ export function gerarCarga(semente = 1): Carga {
   return c
 }
 
+/** Avanço do relógio num quadro: encher e apagar andam no dobro da velocidade. */
+export const passo = (dt: number, andando: boolean) => Math.min(dt, 0.05) * (andando ? 2 : 1)
+
 /** Período em que a água cai (s, desde o início do apagamento). */
 export const AGUA = { inicio: 0.2, fim: (c: Carga) => c.duracaoApagamento - 2.6 }
 

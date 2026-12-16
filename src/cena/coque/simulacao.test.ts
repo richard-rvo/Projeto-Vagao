@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { CARRO, yRampa } from '../../dados/estrutura'
-import { calorEm, gerarCarga, posicaoEm, superficie } from './simulacao'
+import { calorEm, gerarCarga, passo, posicaoEm, superficie } from './simulacao'
 
 const c = gerarCarga(7)
 const p = { x: 0, y: 0, z: 0 }
@@ -75,4 +75,10 @@ describe('apagamento', () => {
     }
     expect(media(true)).toBeLessThan(media(false))
   })
+})
+
+test('encher e apagar andam no dobro da velocidade; parado, no tempo real', () => {
+  expect(passo(0.016, true)).toBeCloseTo(0.032)
+  expect(passo(1, true)).toBeCloseTo(0.1) // quadro lento não vira salto
+  expect(passo(0.016, false)).toBeCloseTo(0.016)
 })
