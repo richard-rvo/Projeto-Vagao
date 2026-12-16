@@ -98,7 +98,7 @@ const lados: Secao[] = [
 //   chapa (6 por calota): as 2 de baixo ficam sob a calota/sapata (856, estrutural).
 // Seções: Fundo 01 = 12 colunas; Fundo 02 = calota 01 + 12 colunas + calota 02 (16); Fundo 03 = 12.
 // A chapa da borda na linha de cada divisor (capota 801) é do Fundo 02: 6 + 8 + 6 na borda.
-export const COLUNAS_PISO = 40
+const COLUNAS_PISO = 40
 /** 1ª coluna (0-based) de cada calota; cada uma ocupa 2 colunas, com o divisor no meio. */
 export const CALOTAS = [12, 26]
 const naCalota = (c: number) => CALOTAS.some(k => c === k || c === k + 1)
@@ -111,7 +111,7 @@ const PISO: (string | null)[][] = [
   semCalota(linha(R(809, 2), R(827, 12), R(827, 4), R(811, 4), R(827, 4), R(827, 12), R(809, 2))),
 ]
 /** Fileira mais baixa do fundo (sob a comporta): fica fora do escopo do report (OPR conta 176 de 212). */
-export const LINHA_SOB_COMPORTA = PISO.length
+const LINHA_SOB_COMPORTA = PISO.length
 export const foraDoReport = (c: { secaoId: string; linha: number }) => c.secaoId.startsWith('FUNDO-') && c.linha === LINHA_SOB_COMPORTA
 type Corte = { cols: [number, number]; borda: [number, number] }
 /** Limites de coluna de cada seção do fundo: [início, fim) nas fileiras de 40 e na borda de 20. */

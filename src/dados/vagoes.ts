@@ -16,7 +16,7 @@ export interface Vagao {
 }
 
 /** Distância entre os centros dos trilhos: o carro tem 4,2 m de largura, sobra ~2,8 m entre eles. */
-export const ENTRE_TRILHOS = 7
+const ENTRE_TRILHOS = 7
 
 const vagao = (id: string, nome: string, secoes: Secao[], z: number): Vagao =>
   ({ id, nome, secoes, chapas: listarChapas(secoes), z })

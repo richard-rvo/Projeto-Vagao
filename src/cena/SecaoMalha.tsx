@@ -7,11 +7,8 @@ import type { Secao } from '../dominio/tipos'
 import { criarMateriais, criarMateriaisFora, todos } from './materiais'
 import { layoutSecao, limites, type CelulaLayout } from '../dados/layout'
 
-export const JUNTA = 0.035
-export const ESPESSURA = 0.05
-
-export type { CelulaLayout }
-export { layoutSecao }
+const JUNTA = 0.035
+const ESPESSURA = 0.05
 
 /** Centro da seção no sistema local. */
 export function centroLocal(s: Secao): THREE.Vector3 {

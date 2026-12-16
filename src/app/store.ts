@@ -10,7 +10,7 @@ import type { Chapa, RegistroChapa, Secao, Status } from '../dominio/tipos'
 import * as planilha from './planilha'
 
 /** Todas as chapas do modelo. */
-export const CHAPAS: Chapa[] = listarChapas(SECOES)
+const CHAPAS: Chapa[] = listarChapas(SECOES)
 const SECAO_POR_ID: Record<string, Secao> = Object.fromEntries(SECOES.map(s => [s.id, s]))
 /** seção de cada chapa, por id da chapa */
 export const SECAO_DE: Record<string, Secao> = Object.fromEntries(CHAPAS.map(c => [c.id, SECAO_POR_ID[c.secaoId]]))

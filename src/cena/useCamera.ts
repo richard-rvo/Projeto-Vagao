@@ -26,7 +26,7 @@ export const emTransicao = () => transicao !== null
 export const VISTA_GERAL = { pos: new THREE.Vector3(19, 13.5, 25), alvo: new THREE.Vector3(0, 0.6, 0) }
 const VISTA_CARRO = { pos: new THREE.Vector3(10, 8.5, 15), alvo: new THREE.Vector3(0, 1.1, 0) }
 
-export function dimensoes(s: Secao) {
+function dimensoes(s: Secao) {
   const b = limites(s)
   return { larg: b.x1 - b.x0, alt: b.y1 - b.y0 }
 }
