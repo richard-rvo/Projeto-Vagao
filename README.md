@@ -37,8 +37,9 @@ No Report, o PDF (A4 paisagem) e o CSV ficam na barra à esquerda.
 
 Os dados ficam numa planilha Google; a instalação está em [`planilha/README.md`](planilha/README.md).
 **A escrita é aberta, sem login:** quem tem o endereço altera os dados (a planilha guarda o
-histórico de versões). O navegador mantém uma cópia e reenvia o que ficou pendente sem rede. Sem
-`VITE_SHEETS_URL`, o site guarda só no navegador.
+histórico de versões). O navegador mantém uma cópia e reenvia o que ficou pendente sem rede. O
+endereço da planilha está em `src/app/planilha.ts`; para trabalhar sem gravar nela, crie um
+`.env.local` com `VITE_SHEETS_URL=` (vazio).
 
 ## Rodando
 

@@ -1,7 +1,8 @@
 import { lerRemoto, type Dados, type Op } from '../dominio/dados'
 
-/** App da Web da planilha (planilha/README.md). Sem URL, o site guarda só no navegador. */
-export const URL_PLANILHA: string = import.meta.env.VITE_SHEETS_URL ?? ''
+/** App da Web da planilha (planilha/README.md). VITE_SHEETS_URL='' desliga: o site guarda só no navegador. */
+export const URL_PLANILHA: string = import.meta.env.VITE_SHEETS_URL
+  ?? 'https://script.google.com/macros/s/AKfycbxz6IspGE7key3GqZYkk3x087y3k8UdJmVw82_s9PqEU84YwdEY_F4-_I--vDjQmPgY-A/exec'
 
 export const ativo = typeof window !== 'undefined' && import.meta.env.MODE !== 'test' && !!URL_PLANILHA
 
