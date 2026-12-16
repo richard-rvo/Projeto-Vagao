@@ -2,6 +2,9 @@
  * Banco do report no Google Sheets (instalação: planilha/README.md).
  * Aberto, sem login: quem tem o endereço lê e grava. Por isso só entra o que passa em validarOp,
  * e todo texto é gravado como texto (nunca como fórmula).
+ *
+ * A linha abaixo limita a autorização do script a esta planilha.
+ * @OnlyCurrentDoc
  */
 const ABAS = {
   Chapas: ['vagao', 'chapa', 'status', 'data', 'obs'],
