@@ -31,12 +31,11 @@ export function Timeline() {
     const projetadas = projecao(v.id, marcas[v.id], hoje)
     return FASES.filter(f => f.vagaoId === v.id).map((f, i) => [f.id, projetadas[i]])
   }))
-  // quem está em reparo muda a cada turno; o outro opera até o turno seguinte (ou o fim da projeção)
-  const turno = TURNOS.at(-1)!
-  const fimReparo = projecao(turno.vagaoId, marcas[turno.vagaoId], hoje).map(p => p.fim ?? turno.desde).sort().at(-1)!
-  const operacao = TURNOS.map((t, i) => ({
-    vagao: VAGOES.find(v => v.id !== t.vagaoId)!, de: t.desde, ate: TURNOS[i + 1] ? diaUtilAnterior(TURNOS[i + 1].desde) : fimReparo,
-  }))
+  // quem está em reparo muda a cada turno; o outro opera, até hoje no realizado
+  const operacao = TURNOS.map((t, i) => {
+    const fimTurno = TURNOS[i + 1] ? diaUtilAnterior(TURNOS[i + 1].desde) : hoje
+    return { vagao: VAGOES.find(v => v.id !== t.vagaoId)!, de: t.desde, ate: fimTurno < hoje ? fimTurno : hoje }
+  }).filter(o => o.de <= o.ate)
   return (
     <main className="timeline">
       <section>
@@ -78,8 +77,8 @@ export function Timeline() {
               <span className="trilha">
                 <Feriados />
                 {OPERACAO.map(o => (
-                  <span key={o.vagaoId} className="barra" data-vagao={o.vagaoId} style={posicao(o.inicio, o.fim)}>
-                    <span className="dias">{VAGAO_POR_ID[o.vagaoId].nome}</span>
+                  <span key={o.vagaoId} className="plan" data-vagao={o.vagaoId} style={posicao(o.inicio, o.fim)}>
+                    {VAGAO_POR_ID[o.vagaoId].nome}
                   </span>
                 ))}
                 {operacao.map(o => (
@@ -90,8 +89,8 @@ export function Timeline() {
           </div>
         </div>
         <p className="mu nota">
-          Barra cheia: previsto, cronograma publicado. Barra escura: realizado. Tracejada: projeção a {META} chapas por dia útil.
-          Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
+          Pacotes: barra cheia é o previsto (cronograma publicado), escura o realizado e tracejada a projeção a {META} chapas por
+          dia útil. Vagão em operação: barra clara é o previsto e escura o realizado. Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
         </p>
       </section>
 
