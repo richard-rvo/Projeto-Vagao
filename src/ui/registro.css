@@ -24,6 +24,7 @@
 .btn.primario:hover{border-color:var(--ink)}
 .btn.primario:disabled{opacity:.4}
 .btn.perigo{color:#B3261E;border-color:#E5B4B0}
+.modal.senha{z-index:30}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#2B2B2B66}
 .editor{width:min(640px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;display:grid;gap:16px;padding:24px;border-radius:12px;background:#fff;box-shadow:0 20px 50px #0004;font-size:14px}
 .editor h2{margin:0;font:800 22px/1.2 Montserrat,sans-serif;color:var(--ye-ink)}
@@ -38,5 +39,6 @@
 .editor .sugestoes{max-height:104px;overflow-y:auto}
 .editor .botoes{display:flex;flex-wrap:wrap;gap:8px}
 .editor .botoes span{flex:1}
+.editor .mu{margin:0}
 .editor .alerta{margin:0;padding:10px 12px;border-radius:8px;background:#FDECEA;color:#B3261E}
 @media(max-width:600px){.registro{padding:20px 16px 32px}.registro h1{font-size:24px}}

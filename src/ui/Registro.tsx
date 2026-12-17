@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SECAO_DE, useApp } from '../app/store'
+import { SECAO_DE, useApp, useTrava } from '../app/store'
 import { plano } from '../dados/cronograma'
 import { VAGAO_POR_ID, VAGOES } from '../dados/vagoes'
 import { hojeISO } from '../dominio/estado'
@@ -24,6 +24,7 @@ function abrirChapa(vagaoId: string, id: string) {
 export function Registro() {
   const dados = useApp(s => s.dados)
   const { definirDia } = useApp.getState()
+  const trava = useTrava()
   // null = fechado; { linha: null } = novo registro
   const [editando, setEditando] = useState<{ linha: LinhaRegistro | null } | null>(null)
   const hoje = hojeISO()
@@ -58,7 +59,7 @@ export function Registro() {
                   </div>
                 </td>
                 <td className="texto">
-                  <textarea rows={1} maxLength={500} key={l.texto} defaultValue={l.texto} placeholder="Anotar o que houve" aria-label={`Ocorrências de ${VAGAO_POR_ID[l.vagaoId].nome} em ${dataBR(l.dia)}`}
+                  <textarea rows={1} maxLength={500} key={l.texto} defaultValue={l.texto} placeholder="Anotar o que houve" aria-label={`Ocorrências de ${VAGAO_POR_ID[l.vagaoId].nome} em ${dataBR(l.dia)}`} {...trava}
                     onBlur={e => { const t = e.target.value.trim(); if (t !== l.texto) definirDia(l.dia, { desvio: t }, l.vagaoId) }} />
                 </td>
                 <td className="acoes">

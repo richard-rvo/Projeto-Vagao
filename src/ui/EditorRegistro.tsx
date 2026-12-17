@@ -46,10 +46,9 @@ export function EditorRegistro({ inicial, onFechar }: { inicial: LinhaRegistro |
   const diaOk = dia >= '2026-01-01' && dia <= hoje
   const vazio = chapas.length === 0 && !texto.trim()
   const salvar = () => {
-    useApp.getState().salvarRegistro(inicial, { dia, vagaoId, chapas, texto })
-    onFechar()
+    if (useApp.getState().salvarRegistro(inicial, { dia, vagaoId, chapas, texto })) onFechar()
   }
-  const apagar = () => { useApp.getState().salvarRegistro(inicial, null); onFechar() }
+  const apagar = () => { if (useApp.getState().salvarRegistro(inicial, null)) onFechar() }
 
   return (
     <div className="modal" onMouseDown={e => { if (e.target === e.currentTarget) onFechar() }} onKeyDown={e => { if (e.key === 'Escape') onFechar() }}>

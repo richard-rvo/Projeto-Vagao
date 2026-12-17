@@ -91,3 +91,20 @@ test('endereço do registro', () => {
   st().irPagina('registro')
   expect(location.hash).toBe('#/registro')
 })
+
+test('bloqueado: nada é gravado e o painel da senha abre; liberar volta a gravar', async () => {
+  useApp.setState({ senha: null })
+  const antes = fila().length
+  st().definirStatus('FUNDO-02-L2-C06', 'substituida')
+  expect(st().dados.chapas[st().vagaoId]?.['FUNDO-02-L2-C06']).toBeUndefined()
+  expect(fila()).toHaveLength(antes)
+  expect(st().pedirSenha).toBe(true)
+  expect(st().salvarRegistro(null, { dia: '2026-12-16', vagaoId: 'vagao-02', chapas: [], texto: 'x' })).toBe(false)
+  expect(await st().liberar('   ')).toBe('Digite a senha.')
+  expect(await st().liberar('abc')).toBeNull() // sem planilha configurada, não há o que conferir
+  expect(st()).toMatchObject({ senha: 'abc', pedirSenha: false })
+  st().definirStatus('FUNDO-02-L2-C06', 'substituida')
+  expect(st().dados.chapas[st().vagaoId]['FUNDO-02-L2-C06'].status).toBe('substituida')
+  st().bloquear()
+  expect(st().senha).toBe('') // sem planilha, nada a proteger
+})

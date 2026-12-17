@@ -1,7 +1,7 @@
 /**
  * Banco do report no Google Sheets (instalação: planilha/README.md).
- * Aberto, sem login: quem tem o endereço lê e grava. Por isso só entra o que passa em validarOp,
- * e todo texto é gravado como texto (nunca como fórmula).
+ * Leitura aberta; gravação só com a senha da aba Config (célula B2). Mesmo com a senha, só entra o
+ * que passa em validarOp, e todo texto é gravado como texto (nunca como fórmula).
  *
  * A linha abaixo limita a autorização do script a esta planilha.
  * @OnlyCurrentDoc
@@ -9,7 +9,10 @@
 const ABAS = {
   Chapas: ['vagao', 'chapa', 'status', 'data', 'obs'],
   Diario: ['vagao', 'dia', 'planejado', 'desvio'],
+  Config: ['chave', 'valor'],
 }
+const MAX_FALHAS = 10 // senhas erradas seguidas antes de esperar
+const ESPERA_S = 600
 const STATUS = ['pendente', 'em-andamento', 'concluida', 'substituida']
 const MAX_OPS = 500
 const MAX_TEXTO = 500
@@ -30,6 +33,12 @@ function validarOp(op) {
     return dia(op.dia) && texto(op.desvio)
       && (op.planejado === null || (Number.isInteger(op.planejado) && op.planejado >= 0 && op.planejado <= 1000))
   return false
+}
+
+/** A senha da planilha pode ser número: compara como texto, sem espaços nas pontas. */
+function senhaConfere(guardada, enviada) {
+  const g = String(guardada === null || guardada === undefined ? '' : guardada).trim()
+  return g !== '' && typeof enviada === 'string' && enviada.trim() === g
 }
 
 function paraLinha(op) {
@@ -67,8 +76,30 @@ function aba(nome) {
   const ss = SpreadsheetApp.getActive()
   let folha = ss.getSheetByName(nome)
   if (!folha) folha = ss.insertSheet(nome)
-  if (folha.getLastRow() === 0) folha.appendRow(ABAS[nome])
+  if (folha.getLastRow() === 0) {
+    folha.appendRow(ABAS[nome])
+    if (nome === 'Config') folha.appendRow(['senha', ''])
+  }
   return folha
+}
+
+/** Senha de edição: aba Config, linha "senha". Vazia = ninguém grava. */
+function senhaGuardada() {
+  const l = aba('Config').getDataRange().getValues().filter(r => String(r[0]).trim().toLowerCase() === 'senha')[0]
+  return l ? l[1] : ''
+}
+
+/** Barra quem erra a senha muitas vezes (a senha é simples e o endereço é público). */
+function autorizar(enviada) {
+  const cache = CacheService.getScriptCache()
+  const falhas = Number(cache.get('falhas') || 0)
+  if (falhas >= MAX_FALHAS) return 'Muitas tentativas. Aguarde alguns minutos.'
+  const guardada = senhaGuardada()
+  if (String(guardada).trim() === '') return 'Defina a senha na aba Config da planilha.'
+  if (senhaConfere(guardada, enviada)) return null
+  cache.put('falhas', String(falhas + 1), ESPERA_S)
+  Utilities.sleep(1000)
+  return 'Senha incorreta.'
 }
 
 /** Linhas da aba (sem o cabeçalho), com datas em AAAA-MM-DD. */
@@ -113,7 +144,11 @@ function doGet() {
 
 function doPost(e) {
   try {
-    const ops = JSON.parse(e.postData.contents).ops
+    const corpo = JSON.parse(e.postData.contents)
+    const negado = autorizar(corpo.senha)
+    if (negado) return json({ erro: negado })
+    if (corpo.acao === 'entrar') return json({ ok: true })
+    const ops = corpo.ops
     if (!Array.isArray(ops) || ops.length > MAX_OPS || !ops.every(validarOp)) return json({ erro: 'Pedido inválido.' })
     comTrava(() => gravar(ops, false))
     return json({ ok: true })
@@ -122,7 +157,7 @@ function doPost(e) {
   }
 }
 
-/** Rode uma vez no editor: cria as abas e lança o realizado de 07 a 11/12 (não sobrescreve nada). */
+/** Rode no editor: cria as abas (a Config com a linha da senha) e lança o realizado de 07 a 11/12 (não sobrescreve nada). */
 function preparar() {
   const s = sementes()
   const op = nome => l => Object.fromEntries([['aba', nome]].concat(ABAS[nome].map((c, i) => [c, l[i]])))

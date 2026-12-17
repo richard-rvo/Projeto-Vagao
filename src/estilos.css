@@ -34,6 +34,7 @@ input,textarea{font:inherit;color:var(--ink)}
 .sync::before{content:"";width:9px;height:9px;border-radius:50%;background:#3F9A4F}
 .sync-salvando::before,.sync-carregando::before{background:var(--am)}
 .sync-local::before{background:var(--rp)}
+.sync-senha::before{background:var(--am);box-shadow:0 0 0 4px #E6A00033}
 .sync-offline::before{background:var(--em);box-shadow:0 0 0 4px #F42A3C33}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* nome que aparece ao passar o mouse ou focar */

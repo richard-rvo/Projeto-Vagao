@@ -6,6 +6,7 @@ import { statusDa } from './dominio/progresso'
 import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
 import { Avisos } from './ui/Avisos'
+import { Senha } from './ui/Senha'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
 import { baixarCsv } from './ui/exportar'
@@ -89,6 +90,7 @@ export default function App() {
       </Menu>
       {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : pagina === 'registro' ? <Registro /> : <Modelo />}
       <Avisos />
+      <Senha />
     </div>
   )
 }

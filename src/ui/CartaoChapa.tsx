@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { CHAPA_POR_ID, SECAO_DE, useApp, useMarcas } from '../app/store'
+import { CHAPA_POR_ID, SECAO_DE, useApp, useMarcas, useTrava } from '../app/store'
 import { feita, registro } from '../dominio/estado'
 import { rotuloStatus, statusDa } from '../dominio/progresso'
 import { corStatus, dataBR } from './formatos'
@@ -47,6 +47,7 @@ export function CartaoHover() {
 export function FichaChapa() {
   const id = useApp(s => s.selecionada)
   const marcas = useMarcas()
+  const trava = useTrava()
   const { definirStatus, definirData, definirObs, selecionar } = useApp.getState()
   if (!id) return null
   const sec = SECAO_DE[id]
@@ -67,11 +68,11 @@ export function FichaChapa() {
       </div>
       <label htmlFor="ficha-data">Data da conclusão
         <input id="ficha-data" type="date" min="2020-01-01" max="2099-12-31" value={r.data ?? ''} disabled={!feita(r.status)}
-          onChange={e => definirData(id, e.target.value)} />
+          {...trava} onChange={e => definirData(id, e.target.value)} />
       </label>
       <label htmlFor="ficha-obs" className="col">Observação
         <textarea id="ficha-obs" rows={2} maxLength={500} value={r.obs} placeholder="Ex.: furo ovalizado, fixação trocada, desvio encontrado"
-          onChange={e => definirObs(id, e.target.value)} />
+          {...trava} onChange={e => definirObs(id, e.target.value)} />
       </label>
     </div>
   )
