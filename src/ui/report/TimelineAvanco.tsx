@@ -1,7 +1,8 @@
 import { useMarcas } from '../../app/store'
 import { FASES, META, chapasDaFase, projecao } from '../../dados/cronograma'
 import { progresso } from '../../dominio/progresso'
-import { diaMes, pctBR } from '../formatos'
+import { diasUteis } from '../../dominio/avanco'
+import { diaMes, pctBR, plural } from '../formatos'
 
 const DIA = 86_400_000
 
@@ -23,15 +24,18 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
         {linhas.map(({ fase: f, inicio: real, realAte, projDe, fim }) => {
           const p = progresso(chapasDaFase(f), marcas)
           const ponta = (projDe && fim ? fim : realAte) ?? f.fim
+          // pacote estreito: duração e datas saem à esquerda da barra, não dentro dela
+          const curta = (Date.parse(f.fim) - Date.parse(f.inicio) + DIA) / total < 0.22
           return (
             <li key={f.id}>
               <span className="fase">
                 <b>{f.id}</b> {f.nome}
-                <small>previsto {diaMes(f.inicio)} a {diaMes(f.fim)}</small>
               </span>
               <span className="trilho">
                 {marcaHoje && <i className="hoje" style={{ left: marcaHoje }} title="Hoje" />}
-                <span className="publicado" style={trecho(f.inicio, f.fim)} />
+                <span className={'publicado' + (curta ? ' curta' : '')} style={trecho(f.inicio, f.fim)}>
+                  <span className="marco"><b>{plural(diasUteis(f.inicio, f.fim).length, 'dia', 'dias')}</b> · {diaMes(f.inicio)}–{diaMes(f.fim)}</span>
+                </span>
                 {real && realAte && <span className="real" style={trecho(real, realAte)} />}
                 {projDe && fim && <span className="proj" style={trecho(projDe, fim)} />}
                 <span className={'feito' + (realAte || projDe ? '' : ' previsto')} style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>

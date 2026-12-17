@@ -26,14 +26,17 @@
 .fase{font-size:14px;line-height:1.35}
 .fase b{color:var(--vg-ink);margin-right:2px}
 .fase small{display:block;font-size:12px;color:var(--mu)}
-.trilho{position:relative;height:30px;margin-right:56px}
-.trilho .publicado{position:absolute;top:0;height:12px;background:color-mix(in srgb,var(--vg) 30%,#fff);border-radius:4px}
-.trilho .real,.trilho .proj{position:absolute;top:17px;height:13px;border-radius:4px}
+.trilho{position:relative;height:36px;margin-right:56px}
+.trilho .publicado{position:absolute;top:0;height:17px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--vg) 30%,#fff);border-radius:4px}
+.trilho .marco{font-size:11px;font-weight:500;line-height:1;white-space:nowrap;color:var(--vg-ink)}
+.trilho .marco b{font-weight:700}
+.trilho .publicado.curta .marco{position:absolute;right:calc(100% + 6px)}
+.trilho .real,.trilho .proj{position:absolute;top:22px;height:13px;border-radius:4px}
 .trilho .real{background:var(--vg-ink)}
 .trilho .proj{border:1.5px dashed var(--vg-ink)}
 .trilho .hoje{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}
-.trilho .feito{position:absolute;top:15px;font-size:14px;font-weight:800;line-height:17px;color:var(--vg-ink)}
-.trilho .feito.previsto{top:-3px}
+.trilho .feito{position:absolute;top:20px;font-size:14px;font-weight:800;line-height:17px;color:var(--vg-ink)}
+.trilho .feito.previsto{top:0}
 .legenda{display:flex;flex-wrap:wrap;gap:8px 24px;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--ln);list-style:none;font-size:13px;color:var(--mu)}
 .legenda li{display:flex;align-items:center;gap:6px}
 .legenda b{font:800 14px/1 Montserrat,sans-serif;color:var(--vg-ink)}
@@ -142,11 +145,13 @@
   .fases li{grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:10px}
   .fase{font-size:11px}
   .fase small{font-size:9px}
-  .trilho{height:22px;margin-right:38px}
-  .trilho .publicado{height:8px}
-  .trilho .real,.trilho .proj{top:12px;height:10px}
+  .trilho{height:27px;margin-right:38px}
+  .trilho .publicado{height:12px}
+  .trilho .marco{font-size:8.5px}
+  .trilho .real,.trilho .proj{top:16px;height:10px}
   .trilho .hoje{top:-3px;bottom:-3px}
-  .trilho .feito{top:10px;font-size:11px;line-height:13px}
+  .trilho .feito{top:13px;font-size:11px;line-height:13px}
+  .trilho .feito.previsto{top:-1px}
   .report .legenda{gap:3px 14px;margin:6px 0 0;padding:5px 0 0;font-size:9px}
   .report .legenda b{font-size:10px}
   .report .legenda i{width:20px;height:8px}
