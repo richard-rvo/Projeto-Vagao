@@ -1,7 +1,9 @@
 import { folgaPublicada, type LinhaDia, type PontoBase } from '../../dominio/avanco'
 import { diaMes, pctBR, plural } from '../formatos'
 
-const W = 640, H = 260, E = 56, D = 12, T = 16, B = 28
+/** Largura do desenho e margens; a altura é da tela (260) ou do papel (150, mais baixo para caber na folha). */
+const W = 640, E = 56, D = 12, T = 16, B = 28
+const ALTURA = { tela: 260, papel: 150 }
 const DIA_MS = 86_400_000
 const tempo = (iso: string) => Date.parse(iso) / DIA_MS
 
@@ -11,7 +13,19 @@ interface Props { dias: LinhaDia[]; hoje: string; base: PontoBase[]; total: numb
  * Real contra o cronograma publicado, num eixo de datas. A distância horizontal entre o real de
  * hoje e a linha publicada é o adiantamento (ou atraso) em dias.
  */
-export function CurvaS({ dias, hoje, base, total, feitas }: Props) {
+export function CurvaS(props: Props) {
+  return (
+    <section>
+      <h2>Curva S <small>% acumulado</small></h2>
+      <Grafico {...props} formato="tela" />
+      <Grafico {...props} formato="papel" />
+      <p className="legenda"><span><i className="traco previsto" />Cronograma publicado</span><span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
+    </section>
+  )
+}
+
+function Grafico({ dias, hoje, base, total, feitas, formato }: Props & { formato: keyof typeof ALTURA }) {
+  const H = ALTURA[formato]
   const datas = [...dias.map(d => d.dia), ...base.map(p => p.dia)].sort()
   const t0 = tempo(datas[0]), t1 = Math.max(tempo(datas.at(-1)!), tempo(hoje)), vao = Math.max(1, t1 - t0)
   const x = (dia: string) => E + ((tempo(dia) - t0) / vao) * (W - E - D)
@@ -30,9 +44,7 @@ export function CurvaS({ dias, hoje, base, total, feitas }: Props) {
   const yAtual = atual ? y(atual.pct) : 0
 
   return (
-    <section>
-      <h2>Curva S <small>% acumulado</small></h2>
-      <svg className="curva" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva S: cronograma publicado e real acumulados">
+      <svg className={'curva ' + formato} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva S: cronograma publicado e real acumulados">
         {[0, 25, 50, 75, 100].map(p => (
           <g key={p}>
             <line className="grade" x1={E} x2={W - D} y1={y(p)} y2={y(p)} />
@@ -58,7 +70,5 @@ export function CurvaS({ dias, hoje, base, total, feitas }: Props) {
           </>
         )}
       </svg>
-      <p className="legenda"><span><i className="traco previsto" />Cronograma publicado</span><span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
-    </section>
   )
 }

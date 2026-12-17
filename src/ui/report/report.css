@@ -50,6 +50,7 @@
 .colunas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:start}
 .colunas>div{display:grid;gap:36px}
 .curva{display:block;width:100%;height:auto}
+.curva.papel{display:none}
 .curva text{fill:var(--mu);font:500 13px Montserrat,sans-serif}
 .curva .grade{stroke:#ECECEC}
 .curva .previsto{fill:none;stroke:#8C8C8C;stroke-width:2;stroke-dasharray:6 4}
@@ -162,7 +163,8 @@
   .report .legenda .cor{width:8px;height:8px}
   .report .curva+.legenda,.report .mapa .legenda{border-top:0}
 
-  .curva{height:172px}
+  .curva.tela{display:none}
+  .curva.papel{display:block}
 
   /* mapa: o fundo à esquerda, as demais seções à direita, legenda embaixo */
   .mapa{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-items:start}
