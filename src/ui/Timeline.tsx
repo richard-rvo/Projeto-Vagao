@@ -1,9 +1,10 @@
 import { useMarcas } from '../app/store'
-import { ESCOPO, FASES, MARCOS, META, SEMANAS, TURNOS, faixa, projecao } from '../dados/cronograma'
+import { ESCOPO, FASES, MARCOS, META, SEMANAS, TURNOS, chapasDaFase, faixa, projecao } from '../dados/cronograma'
 import { VAGOES, VAGAO_POR_ID } from '../dados/vagoes'
 import { diaUtilAnterior, diasUteis } from '../dominio/avanco'
 import { hojeISO } from '../dominio/estado'
-import { antecipacao, diaMes, plural } from './formatos'
+import { progresso } from '../dominio/progresso'
+import { antecipacao, diaMes, pctBR, plural } from './formatos'
 import './timeline.css'
 import type { CSSProperties } from 'react'
 
@@ -51,6 +52,9 @@ export function Timeline() {
               const dias = plural(diasUteis(f.inicio, f.fim).length, 'dia', 'dias')
               const curta = faixa(f.inicio, f.fim).largura < 15
               const { inicio, realAte, projDe, fim, antes } = exec[f.id]
+              const p = progresso(chapasDaFase(f), marcas[f.vagaoId])
+              // o percentual fica ao lado da barra de baixo; sem nada realizado, no começo do previsto
+              const fimReal = projDe && fim ? fim : realAte
               return (
                 <div key={f.id} className="linha" data-vagao={f.vagaoId}>
                   <span className="rotulo"><span><b>{f.id}</b> <strong>{VAGAO_POR_ID[f.vagaoId].nome}</strong> – {f.nome}</span></span>
@@ -62,6 +66,9 @@ export function Timeline() {
                     </span>
                     {inicio && realAte && <span className="real" style={posicao(inicio, realAte)} />}
                     {projDe && fim && <span className="proj" style={posicao(projDe, fim)} />}
+                    <span className="pct" style={{ left: fimReal ? `calc(${posicao(fimReal, fimReal).left} + ${posicao(fimReal, fimReal).width} + 6px)` : posicao(f.inicio, f.inicio).left }}>
+                      {pctBR((p.concluidas / p.total) * 100)}
+                    </span>
                     {inicio && (
                       <span className="exec" style={{ left: posicao(inicio, inicio).left }}>
                         {realAte ? `realizado ${diaMes(inicio)}–${diaMes(realAte)}` : 'projeção'}
@@ -89,8 +96,8 @@ export function Timeline() {
           </div>
         </div>
         <p className="mu nota">
-          Pacotes: barra cheia é o previsto (cronograma publicado), escura o realizado e tracejada a projeção a {META} chapas por
-          dia útil. Vagão em operação: barra clara é o previsto e escura o realizado. Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
+          Barra clara é o previsto (cronograma publicado), escura o realizado e tracejada a projeção a {META} chapas por dia útil;
+          o percentual é o das chapas do pacote já concluídas. Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
         </p>
       </section>
 
