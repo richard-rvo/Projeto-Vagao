@@ -44,7 +44,10 @@ export function Relatorio({ foto }: { foto: Foto3D | null }) {
           </div>
         </div>
       )}
-      <div className="pdf-pagina"><div className="timeline"><Contingencia /></div></div>
+      <div className="pdf-pagina pdf-timeline">
+        <img className="logo" src={logo} alt="ArcelorMittal" />
+        <div className="timeline"><Contingencia /></div>
+      </div>
       {VAGOES.map(v => <div key={v.id} className="pdf-pagina"><Report vagaoId={v.id} /></div>)}
     </div>
   )

@@ -16,6 +16,8 @@
   .pdf-quadro .tags{position:absolute;inset:0}
   .pdf-tudo .tag{transition:none}
 
+  .pdf-timeline{position:relative}
+  .pdf-timeline>.logo{position:absolute;top:0;right:0;height:38px;width:auto}
   .pdf-pagina .timeline{padding:0;overflow:visible;gap:0}
   .pdf-pagina .linha{grid-template-columns:230px minmax(0,1fr)}
   .pdf-pagina .gantt{min-width:0;padding-right:40px}
