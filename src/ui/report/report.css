@@ -21,18 +21,24 @@
 .resumo .a-iniciar dd::first-letter{text-transform:uppercase}
 
 .fases{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.fases li{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 56px;align-items:center;gap:16px}
+.fases li{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:16px}
 .fase{font-size:14px;line-height:1.35}
 .fase b{color:var(--vg-ink);margin-right:2px}
 .fase small{display:block;font-size:12px;color:var(--mu)}
-.fase small.real{color:var(--ink);font-weight:600}
-.trilho{position:relative;height:30px}
+.trilho{position:relative;height:30px;margin-right:56px}
 .trilho .publicado{position:absolute;top:0;height:12px;background:color-mix(in srgb,var(--vg) 30%,#fff);border-radius:4px}
 .trilho .real,.trilho .proj{position:absolute;top:17px;height:13px;border-radius:4px}
-.trilho .real{background:var(--ink)}
-.trilho .proj{border:1.5px dashed var(--ink)}
+.trilho .real{background:var(--vg-ink)}
+.trilho .proj{border:1.5px dashed var(--vg-ink)}
 .trilho .hoje{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}
-.fases .feito{font-size:14px;font-weight:700;text-align:right}
+.trilho .feito{position:absolute;top:15px;font-size:14px;font-weight:800;line-height:17px;color:var(--vg-ink)}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 24px;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--ln);list-style:none;font-size:13px;color:var(--mu)}
+.legenda li{display:flex;align-items:center;gap:6px}
+.legenda b{font:800 14px/1 Montserrat,sans-serif;color:var(--vg-ink)}
+.legenda i{display:inline-block;width:26px;height:10px;border-radius:3px}
+.legenda .publicado{background:color-mix(in srgb,var(--vg) 30%,#fff)}
+.legenda .real{background:var(--vg-ink)}
+.legenda .proj{border:1.5px dashed var(--vg-ink)}
 
 .colunas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:start}
 .colunas>div{display:grid;gap:36px}
@@ -83,8 +89,7 @@
   .report h1{font-size:24px}
   .resumo>div{flex:1 1 50%;padding:0 12px 0 0;border-left:0}
   .resumo dd{font-size:22px;flex-wrap:wrap;white-space:normal}
-  .fases li{grid-template-columns:minmax(0,1fr) 56px;gap:4px 10px}
-  .fases .trilho{grid-column:1/-1;grid-row:2}
+  .fases li{grid-template-columns:minmax(0,1fr);gap:4px 10px}
   .curva text{font-size:19px}
   .curva .valor{font-size:21px}
   .chapa{font-size:8px}

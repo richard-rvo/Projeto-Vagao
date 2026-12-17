@@ -71,10 +71,18 @@ test('chapa marcada recebe o dia do registro, não o de hoje', () => {
   expect(st().dados.chapas['vagao-01']['FUNDO-01-L1-C01'].data).toBe('2026-12-16')
 })
 
-test('mover chapas para outro dia e escrever no diário do vagão da linha', () => {
-  st().definirStatus('FUNDO-01-L1-C02', 'concluida')
-  st().moverChapas('vagao-01', ['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'], '2026-12-15')
-  expect(['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'].map(id => st().dados.chapas['vagao-01'][id].data)).toEqual(['2026-12-15', '2026-12-15'])
+test('registro do dia: criar, mudar o dia e apagar', () => {
+  const novo = { dia: '2026-12-14', vagaoId: 'vagao-01', chapas: ['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'], texto: ' Parada ' }
+  st().salvarRegistro(null, novo)
+  expect(['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'].map(id => st().dados.chapas['vagao-01'][id].data)).toEqual(['2026-12-14', '2026-12-14'])
+  expect(st().dados.diario['vagao-01']['2026-12-14'].desvio).toBe('Parada')
+  const antes = { ...novo, texto: 'Parada' }
+  st().salvarRegistro(antes, { ...antes, dia: '2026-12-15' })
+  expect(st().dados.chapas['vagao-01']['FUNDO-01-L1-C01'].data).toBe('2026-12-15')
+  expect(st().dados.diario['vagao-01']['2026-12-14'].desvio).toBe('')
+  st().salvarRegistro({ ...antes, dia: '2026-12-15' }, null)
+  expect(st().dados.chapas['vagao-01']['FUNDO-01-L1-C01'].status).toBe('pendente')
+  expect(st().dados.diario['vagao-01']['2026-12-15'].desvio).toBe('')
   st().definirDia('2026-12-15', { desvio: 'Emergência' }, 'vagao-01')
   expect(st().dados.diario['vagao-01']['2026-12-15'].desvio).toBe('Emergência')
 })

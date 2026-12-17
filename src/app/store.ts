@@ -3,8 +3,9 @@ import { SECOES } from '../dados/secoes'
 import { VAGAO_POR_ID, VAGOES, type Vagao } from '../dados/vagoes'
 import type { LinhaDiario, Marcas } from '../dominio/avanco'
 import { listarChapas } from '../dominio/chapas'
-import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, opsDeData, semEnviadas, type Dados, type Op } from '../dominio/dados'
+import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, semEnviadas, type Dados, type Op } from '../dominio/dados'
 import { comStatus, dataValida, hojeISO, registro } from '../dominio/estado'
+import { opsDoRegistro, type LinhaRegistro } from '../dominio/registro'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
 import type { Chapa, RegistroChapa, Secao, Status } from '../dominio/tipos'
 import * as planilha from './planilha'
@@ -43,8 +44,8 @@ export interface App {
   definirObs(id: string, obs: string): void
   definirDia(dia: string, campo: Partial<LinhaDiario>, vagaoId?: string): void
   definirDiaRegistro(dia: string): void
-  /** muda a data de conclusão de várias chapas de uma vez */
-  moverChapas(vagaoId: string, ids: string[], dia: string): void
+  /** troca um registro do dia (ou cria, se `antes` é null, ou apaga, se `depois` é null) */
+  salvarRegistro(antes: LinhaRegistro | null, depois: LinhaRegistro | null): void
   trocarVagao(id: string): void
   /** troca para o vagão e já aproxima a câmera dele */
   abrirVagao(id: string): void
@@ -138,8 +139,10 @@ export const useApp = create<App>((set, get) => {
       registrar({ aba: 'Diario', vagao, dia, planejado: linha.planejado, desvio: linha.desvio.slice(0, MAX_TEXTO) })
     },
     definirDiaRegistro: dia => { if (dataValida(dia)) set({ diaRegistro: dia }) },
-    moverChapas: (vagao, ids, dia) => {
-      if (dataValida(dia)) opsDeData(vagao, get().dados.chapas[vagao] ?? {}, ids, dia).forEach(registrar)
+    salvarRegistro: (antes, depois) => {
+      if (depois && !dataValida(depois.dia)) return
+      const texto = depois && { ...depois, texto: depois.texto.trim().slice(0, MAX_TEXTO) }
+      opsDoRegistro(get().dados, antes, texto).forEach(registrar)
     },
     trocarVagao: id => {
       if (id === get().vagaoId || !VAGAO_POR_ID[id]) return

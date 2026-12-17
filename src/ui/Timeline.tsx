@@ -4,7 +4,7 @@ import { VAGOES, VAGAO_POR_ID } from '../dados/vagoes'
 import { diasUteis } from '../dominio/avanco'
 import { hojeISO } from '../dominio/estado'
 import { progresso } from '../dominio/progresso'
-import { antecipacao, diaMes, pctBR, plural } from './formatos'
+import { diaMes, pctBR, plural } from './formatos'
 import './timeline.css'
 import type { CSSProperties } from 'react'
 
@@ -17,6 +17,9 @@ const posicao = (inicio: string, fim: string) => {
   return { left: `${f.esquerda}%`, width: `${f.largura}%` }
 }
 const Feriados = () => <>{FERIADOS.map(f => <i key={f.nome} className="feriado" style={posicao(f.inicio, f.fim)} title={f.nome} />)}</>
+
+/** Uma amostra da barra em cada cor de vagão. */
+const Amostras = ({ classe }: { classe: string }) => <>{VAGOES.map(v => <i key={v.id} className={classe} data-vagao={v.id} />)}</>
 
 /** Visão do projeto, só para leitura: a contingência (fase 01) e os marcos de cada vagão. */
 export function Timeline() {
@@ -40,10 +43,10 @@ export function Timeline() {
             {FASES.map(f => {
               const dias = plural(diasUteis(f.inicio, f.fim).length, 'dia', 'dias')
               const curta = faixa(f.inicio, f.fim).largura < 15
-              const { inicio, realAte, projDe, fim, antes } = exec[f.id]
+              const { inicio, realAte, projDe, fim } = exec[f.id]
               const p = progresso(chapasDaFase(f), marcas[f.vagaoId])
-              // o percentual fica ao lado da barra de baixo; sem nada realizado, no começo do previsto
-              const fimReal = projDe && fim ? fim : realAte
+              // o percentual fica à direita da barra de baixo; sem nada realizado, à direita do previsto
+              const ponta = (projDe && fim ? fim : realAte) ?? f.fim
               return (
                 <div key={f.id} className="linha" data-vagao={f.vagaoId}>
                   <span className="rotulo"><span><b>{f.id}</b> <strong>{VAGAO_POR_ID[f.vagaoId].nome}</strong> – {f.nome}</span></span>
@@ -55,25 +58,22 @@ export function Timeline() {
                     </span>
                     {inicio && realAte && <span className="real" style={posicao(inicio, realAte)} />}
                     {projDe && fim && <span className="proj" style={posicao(projDe, fim)} />}
-                    <span className="pct" style={{ left: fimReal ? `calc(${posicao(fimReal, fimReal).left} + ${posicao(fimReal, fimReal).width} + 6px)` : posicao(f.inicio, f.inicio).left }}>
+                    <span className="pct" style={{ left: `calc(${posicao(ponta, ponta).left} + ${posicao(ponta, ponta).width} + 6px)` }}>
                       {pctBR((p.concluidas / p.total) * 100)}
                     </span>
-                    {inicio && (
-                      <span className="exec" style={{ left: posicao(inicio, inicio).left }}>
-                        {realAte ? `realizado ${diaMes(inicio)}–${diaMes(realAte)}` : 'projeção'}
-                        {projDe && fim ? ` · projeção até ${diaMes(fim)}` : ''} · {antecipacao(antes!)}
-                      </span>
-                    )}
                   </span>
                 </div>
               )
             })}
           </div>
         </div>
-        <p className="mu nota">
-          Barra clara é o previsto (cronograma publicado), escura o realizado e tracejada a projeção a {META} chapas por dia útil;
-          o percentual é o das chapas do pacote já concluídas. Faixas hachuradas: Natal (24 e 25/12) e Ano Novo (31/12 e 01/01).
-        </p>
+        <ul className="legenda" aria-label="Legenda">
+          <li><Amostras classe="plan" /> Previsto (cronograma publicado)</li>
+          <li><Amostras classe="real" /> Realizado</li>
+          <li><Amostras classe="proj" /> Projeção a {META} chapas por dia útil</li>
+          <li><b>0,0%</b> Chapas do pacote já concluídas</li>
+          <li><i className="feriado" /> Natal (24 e 25/12) e Ano Novo (31/12 e 01/01)</li>
+        </ul>
       </section>
 
       {VAGOES.map(v => (

@@ -73,10 +73,6 @@ export function lerRemoto(bruto: unknown): Dados {
   return aplicar(DADOS_VAZIOS, ops)
 }
 
-/** Mesmas chapas, em outra data (status e observação ficam). */
-export const opsDeData = (vagao: string, marcas: Marcas, chapas: string[], data: string): Op[] =>
-  chapas.map(chapa => ({ aba: 'Chapas', vagao, chapa, status: marcas[chapa].status, data, obs: marcas[chapa].obs }))
-
 /** Marcações que só existem neste navegador (versão anterior do app). */
 export function migracao(antigos: Record<string, Marcas>, remoto: Dados): Op[] {
   return Object.entries(antigos).flatMap(([vagao, marcas]) =>

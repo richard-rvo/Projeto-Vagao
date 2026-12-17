@@ -1,7 +1,7 @@
 import { useMarcas } from '../../app/store'
-import { FASES, chapasDaFase, projecao } from '../../dados/cronograma'
+import { FASES, META, chapasDaFase, projecao } from '../../dados/cronograma'
 import { progresso } from '../../dominio/progresso'
-import { antecipacao, diaMes, pctBR } from '../formatos'
+import { diaMes, pctBR } from '../formatos'
 
 const DIA = 86_400_000
 
@@ -18,31 +18,34 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
   const marcaHoje = hoje >= inicio && hoje <= datas.at(-1)! ? pct(Date.parse(hoje) - Date.parse(inicio) + DIA / 2) : null
   return (
     <section aria-label="Timeline de avanço">
-      <h2>Timeline de avanço <small>barra clara: previsto · escura: realizado · tracejada: projeção</small></h2>
+      <h2>Timeline de avanço</h2>
       <ol className="fases">
-        {linhas.map(({ fase: f, inicio: real, realAte, projDe, fim, antes }) => {
+        {linhas.map(({ fase: f, inicio: real, realAte, projDe, fim }) => {
           const p = progresso(chapasDaFase(f), marcas)
+          const ponta = (projDe && fim ? fim : realAte) ?? f.fim
           return (
             <li key={f.id}>
               <span className="fase">
                 <b>{f.id}</b> {f.nome}
                 <small>previsto {diaMes(f.inicio)} a {diaMes(f.fim)}</small>
-                {real && <small className="real">
-                  {realAte ? `realizado ${diaMes(real)} a ${diaMes(realAte)}` : 'projeção'}
-                  {projDe && fim ? ` · projeção até ${diaMes(fim)}` : ''} · {antecipacao(antes!)}
-                </small>}
               </span>
               <span className="trilho">
                 {marcaHoje && <i className="hoje" style={{ left: marcaHoje }} title="Hoje" />}
                 <span className="publicado" style={trecho(f.inicio, f.fim)} />
                 {real && realAte && <span className="real" style={trecho(real, realAte)} />}
                 {projDe && fim && <span className="proj" style={trecho(projDe, fim)} />}
+                <span className="feito" style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>
               </span>
-              <span className="feito">{pctBR((p.concluidas / p.total) * 100)}</span>
             </li>
           )
         })}
       </ol>
+      <ul className="legenda" aria-label="Legenda">
+        <li><i className="publicado" /> Previsto (cronograma publicado)</li>
+        <li><i className="real" /> Realizado</li>
+        <li><i className="proj" /> Projeção a {META} chapas por dia útil</li>
+        <li><b>0,0%</b> Chapas do pacote já concluídas</li>
+      </ul>
     </section>
   )
 }

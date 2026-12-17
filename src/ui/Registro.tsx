@@ -1,23 +1,16 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { SECAO_DE, useApp } from '../app/store'
 import { plano } from '../dados/cronograma'
 import { VAGAO_POR_ID, VAGOES } from '../dados/vagoes'
 import { hojeISO } from '../dominio/estado'
 import { linhasRegistro, type LinhaRegistro } from '../dominio/registro'
 import { DiaRegistro } from './DiaRegistro'
+import { EditorRegistro } from './EditorRegistro'
 import { dataBR } from './formatos'
 import './registro.css'
 
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const curto = (id: string) => id.replace(/^FUNDO-/, '')
-
-/** Abre o vagão no 3D, já lançando no dia da linha. */
-function marcarChapas(l: LinhaRegistro) {
-  const st = useApp.getState()
-  st.definirDiaRegistro(l.dia)
-  st.verVagao(l.vagaoId)
-  st.irPagina('modelo')
-}
 
 function abrirChapa(vagaoId: string, id: string) {
   const st = useApp.getState()
@@ -30,7 +23,9 @@ function abrirChapa(vagaoId: string, id: string) {
 /** Tabela geral dos dois vagões: o que foi reparado em cada dia e o que houve (emergências etc.). */
 export function Registro() {
   const dados = useApp(s => s.dados)
-  const { definirDia, moverChapas } = useApp.getState()
+  const { definirDia } = useApp.getState()
+  // null = fechado; { linha: null } = novo registro
+  const [editando, setEditando] = useState<{ linha: LinhaRegistro | null } | null>(null)
   const hoje = hojeISO()
   const reparo = useMemo(() => Object.fromEntries(VAGOES.map(v => [v.id, plano(v.id).dias])), [])
   const linhas = useMemo(() => linhasRegistro(dados, reparo, hoje), [dados, reparo, hoje])
@@ -39,9 +34,12 @@ export function Registro() {
       <header>
         <div>
           <h1>Chapas por dia</h1>
-          <p className="mu">Tudo o que foi reparado em cada dia, nos dois vagões, e o que aconteceu. Para lançar um dia que passou, use “Marcar chapas” na linha dele.</p>
+          <p className="mu">Tudo o que foi reparado em cada dia, nos dois vagões, e o que aconteceu. Para lançar um dia que passou ou corrigir uma linha, use “Novo registro” ou “Editar”.</p>
         </div>
-        <DiaRegistro />
+        <div className="novo-e-dia">
+          <button className="btn primario" onClick={() => setEditando({ linha: null })}>Novo registro</button>
+          <DiaRegistro />
+        </div>
       </header>
       <div className="rolagem">
         <table>
@@ -64,19 +62,14 @@ export function Registro() {
                     onBlur={e => { const t = e.target.value.trim(); if (t !== l.texto) definirDia(l.dia, { desvio: t }, l.vagaoId) }} />
                 </td>
                 <td className="acoes">
-                  <button className="btn" onClick={() => marcarChapas(l)}>Marcar chapas</button>
-                  {l.chapas.length > 0 && (
-                    <label>Mudar a data
-                      <input type="date" min="2026-01-01" max={hoje} defaultValue={l.dia}
-                        onChange={e => { const v = e.target.value; if (v >= '2026-01-01' && v <= hoje && v !== l.dia) moverChapas(l.vagaoId, l.chapas, v) }} />
-                    </label>
-                  )}
+                  <button className="btn" onClick={() => setEditando({ linha: l })}>Editar</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {editando && <EditorRegistro key={editando.linha ? editando.linha.dia + editando.linha.vagaoId : 'novo'} inicial={editando.linha} onFechar={() => setEditando(null)} />}
     </main>
   )
 }
