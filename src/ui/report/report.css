@@ -51,6 +51,9 @@
 .curva .real{fill:none;stroke:var(--vg);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .curva .ponto{fill:var(--vg)}
 .curva .valor{fill:var(--vg-ink);font-weight:700;font-size:15px;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.curva .folga{stroke:var(--vg-ink);stroke-width:1.5;stroke-dasharray:3 3}
+.curva .ponto-base{fill:#fff;stroke:var(--vg-ink);stroke-width:2}
+.curva .folga-texto{font-weight:600}
 .curva .linha-hoje{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mu)}
 .legenda span{display:inline-flex;align-items:center;gap:6px}
@@ -60,7 +63,12 @@
 .cor{width:10px;height:10px;border-radius:2px}
 
 .piso{display:grid;column-gap:6px;align-items:end}
-.outras{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px;align-items:start}
+.outras{display:grid;gap:22px;margin-top:22px}
+.frente,.lados{display:grid;gap:18px 28px;align-items:start}
+.lados{grid-template-columns:repeat(2,minmax(0,1fr))}
+.secao{display:grid;gap:6px;align-content:start}
+.secao .grade-chapas{max-width:240px;width:100%;margin-inline:auto}
+.secao h4{margin:0 0 4px;text-align:center;font:600 11px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .grade-chapas{display:grid;gap:2px}
 .chapa{display:grid;place-items:center;aspect-ratio:1;min-height:8px;border:0;border-radius:2px;padding:0;font:700 10px/1 Montserrat,sans-serif}
 .chapa.larga{aspect-ratio:2.06}
@@ -151,7 +159,10 @@
   .mapa{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-items:start}
   .mapa>h2,.mapa>.legenda{grid-column:1/-1}
   .mapa .piso{grid-column:1}
-  .mapa .outras{grid-column:2;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px 8px;margin-top:0}
+  .mapa .outras{grid-column:2;gap:8px;margin-top:0}
+  .frente,.lados{gap:6px 10px}
+  .secao{gap:2px}
+  .secao h4{font-size:6px;margin:0 0 1px}
   .grade-chapas{gap:1px}
   .chapa{min-height:5px;font-size:7px}
 

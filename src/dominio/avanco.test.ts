@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { FASES, chapasDaFase, pacotes, plano } from '../dados/cronograma'
 import { SEQUENCIA_FUNDO } from '../dados/sequencia'
-import { diaUtilAnterior, diasUteis, montarAvanco, projetar, type Marcas, type Plano } from './avanco'
+import { diaUtilAnterior, diasUteis, folgaPublicada, linhaPublicada, montarAvanco, projetar, type Marcas, type Plano } from './avanco'
 
 /** O realizado de 07 a 11/12: 9 no dia 07, 14 no dia 09 e 9 no dia 10. */
 const trintaEDuas: Marcas = Object.fromEntries(SEQUENCIA_FUNDO.flat().slice(0, 32).map((id, i) =>
@@ -89,4 +89,20 @@ test('dia útil anterior pula fim de semana e feriado', () => {
   expect(diaUtilAnterior('2026-12-17')).toBe('2026-12-16')
   expect(diaUtilAnterior('2026-12-14')).toBe('2026-12-11')
   expect(diaUtilAnterior('2026-12-28')).toBe('2026-12-23')
+})
+
+test('linha publicada: cada pacote reparte as chapas nos dias úteis dele e fecha no total', () => {
+  const base = linhaPublicada(pacotes('vagao-01'))
+  expect(base[0]).toEqual({ dia: '2027-01-07', chapas: 0 })
+  expect(base.find(p => p.dia === '2027-01-08')!.chapas).toBeGreaterThan(0)
+  expect(base.at(-1)).toEqual({ dia: '2027-02-05', chapas: v01.ids.length })
+})
+
+test('folga: o real de hoje só estava previsto para o dia em que o publicado chega nele', () => {
+  const base = linhaPublicada(pacotes('vagao-01'))
+  const dia = base.find(p => p.chapas >= 16)!.dia
+  expect(folgaPublicada(base, 16, '2026-12-17')).toEqual({ dias: Math.round((Date.parse(dia) - Date.parse('2026-12-17')) / 86_400_000), dia })
+  expect(folgaPublicada(base, 16, '2026-12-17')!.dias).toBeGreaterThan(20)
+  expect(folgaPublicada(base, 0, '2026-12-17')).toBeNull()
+  expect(folgaPublicada(base, 16, '2027-02-20')!.dias).toBeLessThan(0)
 })

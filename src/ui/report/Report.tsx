@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useApp, useMarcas, useVagao } from '../../app/store'
-import { META, plano } from '../../dados/cronograma'
-import { montarAvanco, type LinhaDiario } from '../../dominio/avanco'
+import { META, pacotes, plano } from '../../dados/cronograma'
+import { linhaPublicada, montarAvanco, type LinhaDiario } from '../../dominio/avanco'
 import { hojeISO } from '../../dominio/estado'
 import logo from '../../assets/arcelormittal.png'
 import { dataBR, pctBR, sinal } from '../formatos'
@@ -21,6 +21,7 @@ export function Report() {
   const diario = useApp(s => s.dados.diario[s.vagaoId]) ?? SEM_DIARIO
   const hoje = hojeISO()
   const a = useMemo(() => montarAvanco(plano(vagao.id), marcas, diario, hoje), [vagao.id, marcas, diario, hoje])
+  const base = useMemo(() => linhaPublicada(pacotes(vagao.id)), [vagao.id])
   return (
     <main className="report" data-vagao={vagao.id}>
       <header>
@@ -43,7 +44,7 @@ export function Report() {
 
       <div className="colunas">
         <div>
-          <CurvaS dias={a.dias} hoje={hoje} />
+          <CurvaS dias={a.dias} hoje={hoje} base={base} total={a.total} feitas={a.feitas} />
           <Mapa />
         </div>
         <Diario key={vagao.id} dias={a.dias} hoje={hoje} />

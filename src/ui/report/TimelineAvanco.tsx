@@ -44,7 +44,6 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
         <li><i className="publicado" /> Previsto (cronograma publicado)</li>
         <li><i className="real" /> Realizado</li>
         <li><i className="proj" /> Projeção a {META} chapas por dia útil</li>
-        <li><b>0,0%</b> Chapas do pacote já concluídas</li>
       </ul>
     </section>
   )

@@ -10,7 +10,7 @@ export interface LinhaDiario { planejado: number | null; desvio: string }
  */
 export interface Plano { ids: string[]; inicio: string; dias: string[]; meta: number }
 /** Pacote do cronograma publicado. */
-export interface Pacote { ids: string[]; inicio: string }
+export interface Pacote { ids: string[]; inicio: string; fim: string }
 /**
  * Execução de um pacote: o realizado (de `inicio` a `realAte`) e, para o que falta, a projeção na
  * meta (de `projDe` a `fim`). Sem nada a projetar, `fim` é o último dia realizado.
@@ -137,6 +137,36 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
 }
 
 const DIA_MS = 86_400_000
+const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / DIA_MS)
+
+/** Ponto da linha de base: chapas acumuladas ao fim do dia. */
+export interface PontoBase { dia: string; chapas: number }
+
+/**
+ * Cronograma publicado em chapas acumuladas: cada pacote reparte as suas por igual nos dias úteis
+ * dele. Abre com um ponto zerado no dia útil anterior ao primeiro pacote.
+ */
+export function linhaPublicada(pacotes: Pacote[]): PontoBase[] {
+  const ordem = [...pacotes].sort((a, b) => a.inicio.localeCompare(b.inicio))
+  if (!ordem.length) return []
+  const pontos: PontoBase[] = [{ dia: diaUtilAnterior(ordem[0].inicio), chapas: 0 }]
+  let antes = 0
+  for (const p of ordem) {
+    const dias = diasUteis(p.inicio, p.fim)
+    dias.forEach((dia, i) => pontos.push({ dia, chapas: antes + Math.round((p.ids.length * (i + 1)) / dias.length) }))
+    antes += p.ids.length
+  }
+  return pontos
+}
+
+/**
+ * Quantos dias corridos o real está à frente (+) ou atrás (−) do cronograma publicado: de hoje até o
+ * dia em que o publicado chegaria ao que já foi feito. Sem nada feito, não há o que comparar.
+ */
+export function folgaPublicada(base: PontoBase[], feitas: number, hoje: string): { dias: number; dia: string } | null {
+  const ponto = feitas > 0 ? base.find(p => p.chapas >= feitas) : undefined
+  return ponto ? { dias: diasEntre(hoje, ponto.dia), dia: ponto.dia } : null
+}
 
 /**
  * Quando cada pacote começou e termina. O começo é a primeira chapa marcada (mesmo fora de hora);

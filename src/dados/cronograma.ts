@@ -25,7 +25,7 @@ export const chapasDaFase = (f: Fase): Chapa[] =>
 export const chapasDoReport = (vagaoId: string): Chapa[] => fasesDo(vagaoId).flatMap(chapasDaFase)
 
 export const pacotes = (vagaoId: string): Pacote[] =>
-  fasesDo(vagaoId).map(f => ({ inicio: f.inicio, ids: chapasDaFase(f).map(c => c.id) }))
+  fasesDo(vagaoId).map(f => ({ inicio: f.inicio, fim: f.fim, ids: chapasDaFase(f).map(c => c.id) }))
 
 /** Meta diária de chapas do vagão em reparo. */
 export const META = 12

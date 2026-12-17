@@ -1,37 +1,64 @@
-import type { LinhaDia } from '../../dominio/avanco'
-import { diaMes, pctBR } from '../formatos'
+import { folgaPublicada, type LinhaDia, type PontoBase } from '../../dominio/avanco'
+import { diaMes, pctBR, plural } from '../formatos'
 
 const W = 640, H = 260, E = 56, D = 12, T = 16, B = 28
+const DIA_MS = 86_400_000
+const tempo = (iso: string) => Date.parse(iso) / DIA_MS
 
-export function CurvaS({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
-  const x = (i: number) => E + (dias.length === 1 ? (W - E - D) / 2 : (i * (W - E - D)) / (dias.length - 1))
+interface Props { dias: LinhaDia[]; hoje: string; base: PontoBase[]; total: number; feitas: number }
+
+/**
+ * Real contra o cronograma publicado, num eixo de datas. A distância horizontal entre o real de
+ * hoje e a linha publicada é o adiantamento (ou atraso) em dias.
+ */
+export function CurvaS({ dias, hoje, base, total, feitas }: Props) {
+  const datas = [...dias.map(d => d.dia), ...base.map(p => p.dia)].sort()
+  const t0 = tempo(datas[0]), t1 = Math.max(tempo(datas.at(-1)!), tempo(hoje)), vao = Math.max(1, t1 - t0)
+  const x = (dia: string) => E + ((tempo(dia) - t0) / vao) * (W - E - D)
   const y = (p: number) => T + (H - T - B) * (1 - p / 100)
-  const linha = (v: (number | null)[]) => v.map((p, i) => (p === null ? '' : `${i && v[i - 1] !== null ? 'L' : 'M'}${x(i)},${y(p)}`)).join('')
-  const iHoje = dias.findLastIndex(d => d.dia <= hoje)
-  const atual = dias[iHoje]?.realPct
-  const passo = Math.ceil(dias.length / 6)
+  const traco = (pts: { dia: string; pct: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.dia)},${y(p.pct)}`).join('')
+
+  const publicado = base.map(p => ({ dia: p.dia, pct: total ? Math.min(100, (p.chapas / total) * 100) : 0 }))
+  const real = dias.flatMap(d => (d.realPct === null ? [] : [{ dia: d.dia, pct: d.realPct }]))
+  const atual = real.findLast(p => p.dia <= hoje)
+  const folga = folgaPublicada(base, feitas, hoje)
+
+  const passo = [1, 2, 7, 14].find(p => vao / p <= 8) ?? 14
+  const marcas = Array.from({ length: Math.floor(vao / passo) + 1 }, (_, i) => new Date((t0 + i * passo) * DIA_MS).toISOString().slice(0, 10))
+  const direita = !folga || folga.dias >= 0
+  const texto = folga && folga.dias !== 0 ? `${plural(Math.abs(folga.dias), 'dia', 'dias')} ${folga.dias > 0 ? 'adiantado' : 'atrasado'}` : folga ? 'no prazo' : ''
+  const yAtual = atual ? y(atual.pct) : 0
+
   return (
     <section>
       <h2>Curva S <small>% acumulado</small></h2>
-      <svg className="curva" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva S: previsto e real acumulados">
+      <svg className="curva" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva S: cronograma publicado e real acumulados">
         {[0, 25, 50, 75, 100].map(p => (
           <g key={p}>
             <line className="grade" x1={E} x2={W - D} y1={y(p)} y2={y(p)} />
             <text x={E - 8} y={y(p) + 4} textAnchor="end">{p}%</text>
           </g>
         ))}
-        {dias.map((d, i) => i % passo === 0 && <text key={d.dia} x={x(i)} y={H - 6} textAnchor={x(i) > W - 30 ? 'end' : 'middle'}>{diaMes(d.dia)}</text>)}
-        {iHoje >= 0 && <line className="linha-hoje" x1={x(iHoje)} x2={x(iHoje)} y1={T} y2={H - B} />}
-        <path className="previsto" d={linha(dias.map(d => d.previstoPct))} />
-        <path className="real" d={linha(dias.map(d => d.realPct))} />
-        {atual != null && (
+        {marcas.map(d => <text key={d} x={x(d)} y={H - 6} textAnchor={x(d) > W - 30 ? 'end' : 'middle'}>{diaMes(d)}</text>)}
+        {hoje >= datas[0] && <line className="linha-hoje" x1={x(hoje)} x2={x(hoje)} y1={T} y2={H - B} />}
+        <path className="previsto" d={traco(publicado)} />
+        <path className="real" d={traco(real)} />
+        {atual && (
           <>
-            <circle className="ponto" cx={x(iHoje)} cy={y(atual)} r="4" />
-            <text className="valor" x={x(iHoje) + (iHoje > dias.length * 0.8 ? -8 : 8)} y={y(atual) - 8} textAnchor={iHoje > dias.length * 0.8 ? 'end' : 'start'}>{pctBR(atual)}</text>
+            {folga && folga.dias !== 0 && (
+              <>
+                <line className="folga" x1={x(atual.dia)} x2={x(folga.dia)} y1={yAtual} y2={yAtual} />
+                <circle className="ponto-base" cx={x(folga.dia)} cy={yAtual} r="4" />
+              </>
+            )}
+            <circle className="ponto" cx={x(atual.dia)} cy={yAtual} r="4" />
+            <text className="valor" x={x(atual.dia) + (direita ? 8 : -8)} y={yAtual - 10} textAnchor={direita ? 'start' : 'end'}>
+              {pctBR(atual.pct)}{texto && <tspan className="folga-texto"> · {texto}</tspan>}
+            </text>
           </>
         )}
       </svg>
-      <p className="legenda"><span><i className="traco previsto" />Previsto</span><span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
+      <p className="legenda"><span><i className="traco previsto" />Cronograma publicado</span><span><i className="traco real" />Real</span><span><i className="traco linha-hoje" />Hoje</span></p>
     </section>
   )
 }
