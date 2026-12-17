@@ -115,10 +115,14 @@ export default function App() {
     await depoisDeDesenhar()
     if (!simular) imprimir(`Contingência ${hojeISO()}`, () => setRelatorio(null))
   }
-  const escolher = (tudo: boolean) => {
+  const escolher = async (tudo: boolean) => {
     setEscolhendo(false)
-    if (tudo) void exportarTudo()
-    else exportarPagina()
+    if (tudo) { void exportarTudo(); return }
+    if (pagina === 'report') { exportarPagina(); return }
+    // fora do report: abre o report do vagão aberto, imprime e volta
+    useApp.getState().irPagina('report')
+    await depoisDeDesenhar()
+    imprimir(`Contingência ${useApp.getState().vagaoId} ${hojeISO()}`, () => useApp.getState().irPagina(pagina))
   }
   // só no desenvolvimento: ?pdf=tudo monta o relatório sem imprimir, para conferir a folha
   useEffect(() => {
@@ -128,15 +132,13 @@ export default function App() {
   return (
     <div className={'app' + (relatorio ? ' imprimindo-tudo' : '')}>
       <Menu>
-        {pagina === 'report' && <>
-          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={() => setEscolhendo(true)} />
-          <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />
-        </>}
+        <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={() => setEscolhendo(true)} />
+        {pagina === 'report' && <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />}
       </Menu>
       {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : pagina === 'registro' ? <Registro /> : <Modelo />}
       <Avisos />
       <Senha />
-      {escolhendo && <ExportarPdf onEscolher={escolher} onFechar={() => setEscolhendo(false)} />}
+      {escolhendo && <ExportarPdf noReport={pagina === 'report'} onEscolher={escolher} onFechar={() => setEscolhendo(false)} />}
       {relatorio && <Relatorio foto={relatorio.foto} />}
     </div>
   )
