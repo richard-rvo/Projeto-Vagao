@@ -37,7 +37,7 @@ export function Mapa() {
   const temTroca = outros.length > 0
 
   return (
-    <section>
+    <section className="mapa">
       <h2>Mapa de chapas {fundos.length > 0 && <small>fundo executado por coluna, de 1 a 20</small>}</h2>
       <div className="piso" style={{ gridTemplateColumns: fundos.map(cs => `${colunas(cs)}fr`).join(' ') }}>
         {fundos.map(cs => <h3 key={'n' + cs[0].id}>{nome(cs)}</h3>)}

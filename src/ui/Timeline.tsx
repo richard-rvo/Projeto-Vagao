@@ -58,7 +58,7 @@ export function Timeline() {
                     </span>
                     {inicio && realAte && <span className="real" style={posicao(inicio, realAte)} />}
                     {projDe && fim && <span className="proj" style={posicao(projDe, fim)} />}
-                    <span className="pct" style={{ left: `calc(${posicao(ponta, ponta).left} + ${posicao(ponta, ponta).width} + 6px)` }}>
+                    <span className={'pct' + (realAte || projDe ? '' : ' previsto')} style={{ left: `calc(${posicao(ponta, ponta).left} + ${posicao(ponta, ponta).width} + 6px)` }}>
                       {pctBR((p.concluidas / p.total) * 100)}
                     </span>
                   </span>

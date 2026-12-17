@@ -32,6 +32,7 @@
 .trilho .proj{border:1.5px dashed var(--vg-ink)}
 .trilho .hoje{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);z-index:1}
 .trilho .feito{position:absolute;top:15px;font-size:14px;font-weight:800;line-height:17px;color:var(--vg-ink)}
+.trilho .feito.previsto{top:-3px}
 .legenda{display:flex;flex-wrap:wrap;gap:8px 24px;margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--ln);list-style:none;font-size:13px;color:var(--mu)}
 .legenda li{display:flex;align-items:center;gap:6px}
 .legenda b{font:800 14px/1 Montserrat,sans-serif;color:var(--vg-ink)}
@@ -99,15 +100,64 @@
   .diario textarea{min-width:96px}
 }
 
+/* PDF: tudo numa folha A4 paisagem. Pacotes e curva à esquerda, diário à direita e o mapa de
+   chapas em faixa embaixo; tamanhos reduzidos para caber sem quebrar de página. */
 @media print{
-  @page{size:A4 landscape;margin:10mm}
-  html,body,#root{height:auto;overflow:visible}
+  @page{size:A4 landscape;margin:8mm}
+  html,body,#root{height:auto;overflow:visible;background:#fff}
   .app{display:block;height:auto}
   .menu,.toggle,.aviso{display:none!important}
-  .report{overflow:visible;padding:0;gap:20px}
-  .report section{break-inside:avoid-page}
-  .report .diario{break-inside:auto}
-  .diario .rolagem{max-height:none;overflow:visible}
-  .diario textarea::placeholder{color:transparent}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  .report{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-auto-rows:min-content;gap:10px 22px;overflow:visible;padding:0;break-after:avoid;font-size:11px}
+  .report>header,.report>.resumo,.report .mapa{grid-column:1/-1}
+  .report h1{font-size:22px}
+  .report header p{margin:2px 0 0;font-size:11px}
+  .report h2{margin:0 0 6px;font-size:12px}
+  .report h2 small{font-size:10px}
+  .report h3{margin:0 0 3px;font-size:10px}
+
+  .report .resumo{flex-wrap:nowrap;padding:8px 0}
+  .resumo>div{padding:0 24px}
+  .resumo dt,.resumo small{font-size:10px}
+  .resumo dd{font-size:18px;gap:6px}
+
+  .colunas,.colunas>div{display:contents}
+  .report section{grid-column:1;break-inside:avoid}
+  .report .mapa{grid-column:1/-1;grid-row:5}
+  .report .diario{grid-column:2;grid-row:3/span 2}
+
+  .fases{gap:5px}
+  .fases li{grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:10px}
+  .fase{font-size:11px}
+  .fase small{font-size:9px}
+  .trilho{height:22px;margin-right:38px}
+  .trilho .publicado{height:8px}
+  .trilho .real,.trilho .proj{top:12px;height:10px}
+  .trilho .hoje{top:-3px;bottom:-3px}
+  .trilho .feito{top:10px;font-size:11px;line-height:13px}
+  .report .legenda{gap:3px 14px;margin:6px 0 0;padding:5px 0 0;font-size:9px}
+  .report .legenda b{font-size:10px}
+  .report .legenda i{width:20px;height:8px}
+  .report .legenda .cor{width:8px;height:8px}
+  .report .curva+.legenda,.report .mapa .legenda{border-top:0}
+
+  .curva{height:172px}
+
+  /* mapa: o fundo à esquerda, as demais seções à direita, legenda embaixo */
+  .mapa{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-items:start}
+  .mapa>h2,.mapa>.legenda{grid-column:1/-1}
+  .mapa .piso{grid-column:1}
+  .mapa .outras{grid-column:2;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px 8px;margin-top:0}
+  .grade-chapas{gap:1px}
+  .chapa{min-height:5px;font-size:7px}
+
+  .diario .rolagem{max-height:none;overflow:visible;border-bottom:0}
+  .diario table{font-size:10px}
+  .diario th{position:static;padding:0 5px 3px;font-size:9px}
+  .diario td{padding:1px 5px;line-height:1.2}
+  .diario input,.diario textarea{min-height:0;padding:0;border:0;font:inherit;line-height:1.2;appearance:textfield;overflow:hidden}
+  .diario input{width:30px}
+  .diario textarea{min-width:0}
+  .diario textarea::placeholder{color:transparent}
 }

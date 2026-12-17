@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { SECAO_DE, useApp } from './app/store'
 import { SECOES } from './dados/secoes'
+import { hojeISO } from './dominio/estado'
 import { statusDa } from './dominio/progresso'
 import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
@@ -39,6 +40,14 @@ function useTeclado() {
   }, [])
 }
 
+/** Abre a impressão (uma folha A4, ver report.css) com um nome de arquivo útil para o PDF. */
+function exportarPdf() {
+  const titulo = document.title
+  document.title = `Contingência ${useApp.getState().vagaoId} ${hojeISO()}`
+  addEventListener('afterprint', () => { document.title = titulo }, { once: true })
+  window.print()
+}
+
 const DICAS = {
   geral: 'Clique num vagão para aproximar · arraste para girar',
   carro: 'Clique numa seção para abrir · Esc volta',
@@ -74,7 +83,7 @@ export default function App() {
     <div className="app">
       <Menu>
         {pagina === 'report' && <>
-          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={() => window.print()} />
+          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={exportarPdf} />
           <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />
         </>}
       </Menu>

@@ -34,7 +34,7 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
                 <span className="publicado" style={trecho(f.inicio, f.fim)} />
                 {real && realAte && <span className="real" style={trecho(real, realAte)} />}
                 {projDe && fim && <span className="proj" style={trecho(projDe, fim)} />}
-                <span className="feito" style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>
+                <span className={'feito' + (realAte || projDe ? '' : ' previsto')} style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>
               </span>
             </li>
           )
