@@ -7,7 +7,8 @@ import { SECOES } from '../dados/secoes'
 import { VAGAO_POR_ID, VAGOES } from '../dados/vagoes'
 import { feita } from '../dominio/estado'
 import { assentar } from './animacoes'
-import { Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCamera'
+import { registrarCaptura } from './captura'
+import { VISTA_GERAL, Z_ABERTA, quadroSecao, reduzMovimento, secaoAbertaAgora } from './useCamera'
 
 /** Ao concluir uma chapa, ela "assenta": sobe um pouco e volta com um pequeno quique. */
 export function Efeitos() {
@@ -53,5 +54,32 @@ export function ProjetarEtiquetas() {
       el.style.visibility = atras ? 'hidden' : ''
     }
   })
+  return null
+}
+
+/**
+ * Prepara a foto do PDF: vista geral, sem girar, e a posição de cada etiqueta de vagão. Tudo no
+ * mesmo instante em que se desenha, porque o buffer do WebGL só se lê logo depois de desenhar.
+ */
+export function Captura() {
+  const gl = useThree(s => s.gl)
+  const scene = useThree(s => s.scene)
+  const camera = useThree(s => s.camera)
+  const controls = useThree(s => s.controls) as unknown as { autoRotate: boolean; target: THREE.Vector3; update(): void } | null
+  const size = useThree(s => s.size)
+  useEffect(() => registrarCaptura(async () => {
+    if (controls) controls.autoRotate = false
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    camera.position.copy(VISTA_GERAL.pos)
+    if (controls) { controls.target.copy(VISTA_GERAL.alvo); controls.update() } else camera.lookAt(VISTA_GERAL.alvo)
+    camera.updateMatrixWorld()
+    gl.render(scene, camera)
+    const etiquetas: Record<string, { x: number; y: number }> = {}
+    for (const { id, p } of pontosVagoes) {
+      v.copy(p).project(camera)
+      etiquetas[id] = { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }
+    }
+    return { img: gl.domElement.toDataURL('image/png'), largura: size.width, altura: size.height, etiquetas }
+  }), [gl, scene, camera, controls, size])
   return null
 }

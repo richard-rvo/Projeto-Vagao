@@ -15,10 +15,10 @@ import './report.css'
 const SEM_DIARIO: Record<string, LinhaDiario> = {}
 
 /** Fase 01 de um vagão: situação, avanço por fase, curva S, mapa de chapas e diário. */
-export function Report() {
-  const vagao = useVagao()
-  const marcas = useMarcas()
-  const diario = useApp(s => s.dados.diario[s.vagaoId]) ?? SEM_DIARIO
+export function Report({ vagaoId }: { vagaoId?: string }) {
+  const vagao = useVagao(vagaoId)
+  const marcas = useMarcas(vagao.id)
+  const diario = useApp(s => s.dados.diario[vagao.id]) ?? SEM_DIARIO
   const hoje = hojeISO()
   const a = useMemo(() => montarAvanco(plano(vagao.id), marcas, diario, hoje), [vagao.id, marcas, diario, hoje])
   const base = useMemo(() => linhaPublicada(pacotes(vagao.id)), [vagao.id])
@@ -45,9 +45,9 @@ export function Report() {
       <div className="colunas">
         <div>
           <CurvaS dias={a.dias} hoje={hoje} base={base} total={a.total} feitas={a.feitas} />
-          <Mapa />
+          <Mapa vagaoId={vagao.id} />
         </div>
-        <Diario key={vagao.id} dias={a.dias} hoje={hoje} />
+        <Diario key={vagao.id} vagaoId={vagao.id} dias={a.dias} hoje={hoje} />
       </div>
     </main>
   )

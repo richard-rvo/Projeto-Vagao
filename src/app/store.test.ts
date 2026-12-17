@@ -48,8 +48,8 @@ test('toggle do 3D', () => {
 test('endereços', () => {
   st().irPagina('timeline')
   expect(location.hash).toBe('#/timeline')
-  st().irPagina('modelo')
-  expect(location.hash).toBe(`#/${st().vagaoId}/modelo`)
+  st().irPagina('modelo') // página inicial: o endereço fica só o do site
+  expect(location.hash).toBe('')
   st().irPagina('report')
   expect(location.hash).toBe(`#/${st().vagaoId}/report`)
 })

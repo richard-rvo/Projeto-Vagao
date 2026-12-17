@@ -94,16 +94,16 @@ function marcasAntigas(): Record<string, Marcas> {
   return lerRemoto({ chapas: linhas, diario: [] }).chapas
 }
 
-/* ---------- endereço: #/vagao-02/report (padrão), #/vagao-02/modelo (3D) ou #/timeline ---------- */
+/* ---------- endereço: o 3D é a página inicial e fica sem hash; #/vagao-02/report, #/registro ou #/timeline ---------- */
 function lerHash(): { vagaoId: string | null; pagina: Pagina } {
   const [, v, p] = (typeof location !== 'undefined' ? location.hash : '').split('/')
   if (v === 'timeline' || v === 'registro') return { vagaoId: null, pagina: v }
-  return { vagaoId: VAGAO_POR_ID[v] ? v : null, pagina: p === 'modelo' ? 'modelo' : 'report' }
+  return { vagaoId: VAGAO_POR_ID[v] ? v : null, pagina: p === 'report' ? 'report' : 'modelo' }
 }
 function escreverHash(vagaoId: string, pagina: Pagina) {
   if (typeof history === 'undefined') return
-  const h = pagina === 'timeline' || pagina === 'registro' ? `#/${pagina}` : `#/${vagaoId}/${pagina}`
-  if (location.hash !== h) history.replaceState(null, '', h)
+  const h = pagina === 'modelo' ? '' : pagina === 'timeline' || pagina === 'registro' ? `#/${pagina}` : `#/${vagaoId}/${pagina}`
+  if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h)
 }
 
 const rota = lerHash()
@@ -207,7 +207,7 @@ function esquecerSenha() {
   useApp.setState({ senha: planilha.ativo ? null : '' })
 }
 
-export const useVagao = (): Vagao => VAGAO_POR_ID[useApp(s => s.vagaoId)]
+export const useVagao = (id?: string): Vagao => VAGAO_POR_ID[useApp(s => id ?? s.vagaoId)]
 const SEM_MARCAS: Marcas = {}
 /** Marcações de um vagão (o aberto, se não informado). */
 export const useMarcas = (vagaoId?: string): Marcas => useApp(s => s.dados.chapas[vagaoId ?? s.vagaoId]) ?? SEM_MARCAS

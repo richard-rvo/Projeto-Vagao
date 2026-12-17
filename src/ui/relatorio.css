@@ -1,0 +1,32 @@
+/* o PDF completo só existe na impressão */
+.pdf-tudo{display:none}
+
+@media print{
+  .app.imprimindo-tudo>:not(.pdf-tudo){display:none!important}
+  .pdf-tudo{display:block}
+  .pdf-pagina{break-after:page}
+  .pdf-pagina:last-child{break-after:auto}
+
+  .pdf-capa header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .pdf-capa h1{margin:0;font:800 22px/1.15 Montserrat,sans-serif;color:var(--ye-ink)}
+  .pdf-capa header p{margin:2px 0 0;font-size:11px}
+  .pdf-capa .logo{height:38px;width:auto}
+  .pdf-quadro{position:relative;margin:0 auto;overflow:hidden;background:radial-gradient(120% 90% at 40% 30%,#fff 0%,#E9E9E9 75%)}
+  .pdf-quadro>img{display:block;width:100%;height:100%}
+  .pdf-quadro .tags{position:absolute;inset:0}
+  .pdf-tudo .tag{transition:none}
+
+  .pdf-pagina .timeline{padding:0;overflow:visible;gap:0}
+  .pdf-pagina .linha{grid-template-columns:230px minmax(0,1fr)}
+  .pdf-pagina .gantt{min-width:0;padding-right:40px}
+  .pdf-pagina .cabecalho li{font-size:11px}
+  .pdf-pagina .cabecalho li b{font-size:11px}
+  .pdf-pagina .rotulo{font-size:13px}
+
+  /* o mapa do vagão 01 (galerias, comporta e lados) precisa caber na mesma folha do report */
+  .report .secao .grade-chapas{max-width:none}
+  .report .lados .secao .grade-chapas{max-width:130px}
+  .report .curva{height:128px}
+  .pdf-pagina .timeline h1{font-size:26px}
+  .pdf-pagina .quadro{overflow:visible}
+}

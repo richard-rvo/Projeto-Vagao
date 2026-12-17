@@ -4,7 +4,7 @@ import type { LinhaDia } from '../../dominio/avanco'
 import { diaMes, sinal } from '../formatos'
 
 /** Evolução dia a dia. O previsto e o texto dos desvios são editáveis (gravam ao sair do campo). */
-export function Diario({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
+export function Diario({ vagaoId, dias, hoje }: { vagaoId: string; dias: LinhaDia[]; hoje: string }) {
   const definirDia = useApp(s => s.definirDia)
   const trava = useTrava()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -20,7 +20,7 @@ export function Diario({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
     const v = e.target.value.trim()
     if (v === String(d.previsto ?? '')) return
     // vazio volta a usar a cota do cronograma
-    definirDia(d.dia, { planejado: v === '' ? null : Math.min(1000, Math.max(0, Math.round(Number(v) || 0))) })
+    definirDia(d.dia, { planejado: v === '' ? null : Math.min(1000, Math.max(0, Math.round(Number(v) || 0))) }, vagaoId)
   }
 
   return (
@@ -38,7 +38,7 @@ export function Diario({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
                 <td className={d.desvio !== null && d.desvio < 0 ? 'negativo' : ''}>{d.desvio === null ? '' : sinal(d.desvio)}</td>
                 <td className="texto">
                   <textarea rows={1} maxLength={500} key={d.texto} defaultValue={d.texto} placeholder="Anotar" aria-label={`Desvios em ${diaMes(d.dia)}`} {...trava}
-                    onBlur={e => { const t = e.target.value.trim(); if (t !== d.texto) definirDia(d.dia, { desvio: t }) }} />
+                    onBlur={e => { const t = e.target.value.trim(); if (t !== d.texto) definirDia(d.dia, { desvio: t }, vagaoId) }} />
                 </td>
               </tr>
             ))}

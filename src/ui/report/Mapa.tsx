@@ -17,8 +17,8 @@ const colunas = (cs: Chapa[]) => Math.max(...cs.map(c => (borda(c) ? c.coluna * 
  * Mapa das chapas do escopo, na mesma estrutura do 3D: o fundo é um piso só, com as seções lado a
  * lado; as demais, uma grade cada. Clicar numa chapa abre ela no 3D.
  */
-export function Mapa() {
-  const vagao = useVagao()
+export function Mapa({ vagaoId }: { vagaoId: string }) {
+  const vagao = useVagao(vagaoId)
   const escopo = new Set(FASES.filter(f => f.vagaoId === vagao.id).flatMap(f => f.secoes))
   const blocos = new Map<string, Chapa[]>()
   for (const c of vagao.chapas) {
@@ -32,7 +32,7 @@ export function Mapa() {
   const nome = (cs: Chapa[]) => SECAO_DE[cs[0].id].nome
   const grade = (cs: Chapa[]) => (
     <div className="grade-chapas" style={{ gridTemplateColumns: `repeat(${colunas(cs)}, minmax(0, 1fr))` }}>
-      {cs.map(c => <Celula key={c.id} c={c} />)}
+      {cs.map(c => <Celula key={c.id} c={c} vagaoId={vagao.id} />)}
     </div>
   )
   const temTroca = outros.length > 0
@@ -85,8 +85,8 @@ export function Mapa() {
   )
 }
 
-function Celula({ c }: { c: Chapa }) {
-  const marcas = useMarcas()
+function Celula({ c, vagaoId }: { c: Chapa; vagaoId: string }) {
+  const marcas = useMarcas(vagaoId)
   const sec = SECAO_DE[c.id]
   const reg = registro(marcas, c.id)
   const fora = foraDoReport(c)
@@ -94,6 +94,7 @@ function Celula({ c }: { c: Chapa }) {
   const situacao = fora ? 'fora do escopo' : rotuloStatus(reg.status, sec.acao) + (reg.data ? ` em ${dataBR(reg.data)}` : '')
   const abrir = () => {
     const st = useApp.getState()
+    st.trocarVagao(vagaoId)
     st.irPagina('modelo')
     st.enviar({ tipo: 'irPara', secaoId: sec.id })
     st.selecionar(c.id)

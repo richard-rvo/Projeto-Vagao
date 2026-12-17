@@ -13,7 +13,7 @@ const ICONES = {
   csv: <path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" />,
 }
 
-const PAGINAS: [Pagina, string][] = [['report', 'Report'], ['modelo', '3D'], ['registro', 'Chapas por dia'], ['timeline', 'Timeline']]
+const PAGINAS: [Pagina, string][] = [['modelo', '3D'], ['report', 'Report'], ['registro', 'Chapas por dia'], ['timeline', 'Timeline']]
 const SITUACAO: Record<Sync, string> = {
   carregando: 'Carregando…', ok: 'Salvo na planilha', salvando: 'Salvando…',
   offline: 'Sem conexão', local: 'Só neste navegador', senha: 'Aguardando a senha',

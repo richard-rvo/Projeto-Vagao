@@ -1,13 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { SECAO_DE, useApp } from './app/store'
 import { SECOES } from './dados/secoes'
 import { hojeISO } from './dominio/estado'
 import { statusDa } from './dominio/progresso'
 import type { Status } from './dominio/tipos'
 import { Cena } from './cena/Cena'
+import { fotografar3D, type Foto3D } from './cena/captura'
 import { Avisos } from './ui/Avisos'
 import { Senha } from './ui/Senha'
 import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
+import { ExportarPdf } from './ui/ExportarPdf'
+import { Relatorio } from './ui/Relatorio'
 import { Etiquetas } from './ui/Etiquetas'
 import { baixarCsv } from './ui/exportar'
 import { BotaoMenu, Menu } from './ui/Menu'
@@ -41,12 +44,32 @@ function useTeclado() {
   }, [])
 }
 
-/** Abre a impressão (uma folha A4, ver report.css) com um nome de arquivo útil para o PDF. */
-function exportarPdf() {
+/** Imprime com um nome de arquivo útil para o PDF; `depois` roda quando a impressão fecha. */
+function imprimir(nome: string, depois?: () => void) {
   const titulo = document.title
-  document.title = `Contingência ${useApp.getState().vagaoId} ${hojeISO()}`
-  addEventListener('afterprint', () => { document.title = titulo }, { once: true })
+  document.title = nome
+  addEventListener('afterprint', () => { document.title = titulo; depois?.() }, { once: true })
   window.print()
+}
+
+/** A página aberta, numa folha A4 (ver report.css). */
+const exportarPagina = () => imprimir(`Contingência ${useApp.getState().vagaoId} ${hojeISO()}`)
+
+/** Abre o 3D com os dois vagões, fotografa e volta para onde o usuário estava. */
+async function fotoDosVagoes(): Promise<Foto3D | null> {
+  const st = useApp.getState()
+  const antes = { pagina: st.pagina, vagaoId: st.vagaoId, nav: st.nav }
+  st.irPagina('modelo')
+  st.verVagao('ambos')
+  const foto = await fotografar3D()
+  useApp.setState({ vagaoId: antes.vagaoId, nav: antes.nav })
+  useApp.getState().irPagina(antes.pagina)
+  return foto
+}
+
+const depoisDeDesenhar = async () => {
+  await new Promise(r => setTimeout(r, 400))
+  await Promise.all([...document.images].map(i => i.decode().catch(() => undefined)))
 }
 
 const DICAS = {
@@ -80,17 +103,41 @@ function Modelo() {
 export default function App() {
   useTeclado()
   const pagina = useApp(s => s.pagina)
+  const [escolhendo, setEscolhendo] = useState(false)
+  // o PDF completo: a foto do 3D (ou null) enquanto o relatório está montado para imprimir
+  const [relatorio, setRelatorio] = useState<{ foto: Foto3D | null } | null>(null)
+
+  const exportarTudo = async (simular = false) => {
+    useApp.setState({ aviso: 'Preparando o PDF…' })
+    const foto = await fotoDosVagoes()
+    useApp.setState({ aviso: foto ? null : 'Não deu para fotografar o 3D: o PDF sai sem a primeira folha.' })
+    setRelatorio({ foto })
+    await depoisDeDesenhar()
+    if (!simular) imprimir(`Contingência ${hojeISO()}`, () => setRelatorio(null))
+  }
+  const escolher = (tudo: boolean) => {
+    setEscolhendo(false)
+    if (tudo) void exportarTudo()
+    else exportarPagina()
+  }
+  // só no desenvolvimento: ?pdf=tudo monta o relatório sem imprimir, para conferir a folha
+  useEffect(() => {
+    if (import.meta.env.DEV && location.search.includes('pdf=tudo')) void exportarTudo(true)
+  }, [])
+
   return (
-    <div className="app">
+    <div className={'app' + (relatorio ? ' imprimindo-tudo' : '')}>
       <Menu>
         {pagina === 'report' && <>
-          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={exportarPdf} />
+          <BotaoMenu icone="pdf" nome="Exportar PDF" onClick={() => setEscolhendo(true)} />
           <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />
         </>}
       </Menu>
       {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : pagina === 'registro' ? <Registro /> : <Modelo />}
       <Avisos />
       <Senha />
+      {escolhendo && <ExportarPdf onEscolher={escolher} onFechar={() => setEscolhendo(false)} />}
+      {relatorio && <Relatorio foto={relatorio.foto} />}
     </div>
   )
 }

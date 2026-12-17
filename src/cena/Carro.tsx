@@ -4,7 +4,7 @@ import { useApp, useMarcas, useVagao } from '../app/store'
 import type { Vagao } from '../dados/vagoes'
 import { ESTRUTURA, type PecaEstrutura } from '../dados/estrutura'
 import { SECOES } from '../dados/secoes'
-import { Efeitos, ProjetarEtiquetas } from './Efeitos'
+import { Captura, Efeitos, ProjetarEtiquetas } from './Efeitos'
 import { SecaoMalha } from './SecaoMalha'
 import { emTransicao, useCamera } from './useCamera'
 
@@ -76,6 +76,7 @@ export function Carro() {
     <group name="carro" position-z={vagao.z} onPointerMove={mover} onPointerOut={sair} onClick={clicar}>
       <Efeitos />
       <ProjetarEtiquetas />
+      <Captura />
       <Estrutura />
       {SECOES.map(s => <SecaoMalha key={s.id} secao={s} rastreada={vagao.secoes.includes(s)} />)}
     </group>
