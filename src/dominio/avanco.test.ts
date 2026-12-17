@@ -41,6 +41,15 @@ test('planejado do diário substitui a cota e o texto aparece', () => {
   expect(r.dias[0]).toMatchObject({ previsto: 0, texto: 'Chuva' })
 })
 
+test('planejado de um dia fora do reparo (ou passado) entra no previsto e o resto se reorganiza', () => {
+  const r = montarAvanco(v02, trintaEDuas, { '2026-12-16': { planejado: 12, desvio: '' } }, '2026-12-17')
+  const previsto = r.dias.map(d => d.previsto ?? 0)
+  expect(r.dias.find(d => d.dia === '2026-12-16')!.previsto).toBe(12)
+  expect(previsto.reduce((a, b) => a + b, 0)).toBe(144)
+  expect(r.fim).toBe('2027-01-06')
+  expect(r.dias.at(-1)!.previstoPct).toBe(100)
+})
+
 test('chapa feita antes do início sai da meta', () => {
   const r = montarAvanco(corrido, { [v01.ids[0]]: feita('2026-12-15') }, {}, '2026-12-16')
   expect(r.dias.reduce((n, d) => n + (d.previsto ?? 0), 0)).toBe(322)

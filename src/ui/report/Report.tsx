@@ -3,6 +3,7 @@ import { useApp, useMarcas, useVagao } from '../../app/store'
 import { META, plano } from '../../dados/cronograma'
 import { montarAvanco, type LinhaDiario } from '../../dominio/avanco'
 import { hojeISO } from '../../dominio/estado'
+import logo from '../../assets/arcelormittal.png'
 import { dataBR, pctBR, sinal } from '../formatos'
 import { ToggleVagao } from '../ToggleVagao'
 import { CurvaS } from './CurvaS'
@@ -28,6 +29,7 @@ export function Report() {
           <p className="mu">Meta de {META} chapas por dia útil · reparo de {dataBR(a.inicio)} a {dataBR(a.fim)} · realizado até {dataBR(hoje)}</p>
         </div>
         <ToggleVagao />
+        <img className="logo" src={logo} alt="ArcelorMittal" />
       </header>
 
       <dl className="resumo">

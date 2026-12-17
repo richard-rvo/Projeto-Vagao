@@ -99,12 +99,14 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
 
   const cota: Record<string, number> = {}
   let resta = total - partida.size
+  // o que foi ajustado à mão (até em dia passado ou fora do reparo) sai do total; a meta preenche o resto
+  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= desde) { cota[dia] = l.planejado; resta -= l.planejado }
   for (const dia of reparo) {
-    if (!resta) break
+    if (resta <= 0) break
+    if (dia in cota) continue
     cota[dia] = Math.min(meta, resta)
     resta -= cota[dia]
   }
-  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= desde) cota[dia] = l.planejado
 
   const comMeta = Object.keys(cota).sort()
   const inicio = comMeta[0] ?? desde

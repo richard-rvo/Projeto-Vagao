@@ -17,10 +17,9 @@ export function Diario({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
 
   const previsto = (d: LinhaDia) => (e: FocusEvent<HTMLInputElement>) => {
     const v = e.target.value.trim()
-    if (v === String(d.previsto)) return
+    if (v === String(d.previsto ?? '')) return
     // vazio volta a usar a cota do cronograma
     definirDia(d.dia, { planejado: v === '' ? null : Math.min(1000, Math.max(0, Math.round(Number(v) || 0))) })
-    if (v === '') e.target.value = String(d.previsto)
   }
 
   return (
@@ -33,8 +32,7 @@ export function Diario({ dias, hoje }: { dias: LinhaDia[]; hoje: string }) {
             {dias.map(d => (
               <tr key={d.dia} className={d.dia === hoje ? 'hoje' : d.dia > hoje ? 'futuro' : ''}>
                 <td>{diaMes(d.dia)}</td>
-                <td>{d.previsto === null ? '—'
-                  : <input type="number" min={0} max={1000} key={d.previsto} defaultValue={d.previsto} aria-label={`Previsto em ${diaMes(d.dia)}`} onBlur={previsto(d)} />}</td>
+                <td><input type="number" min={0} max={1000} key={d.previsto} defaultValue={d.previsto ?? ''} placeholder="—" aria-label={`Previsto em ${diaMes(d.dia)}`} onBlur={previsto(d)} /></td>
                 <td>{d.real ?? ''}</td>
                 <td className={d.desvio !== null && d.desvio < 0 ? 'negativo' : ''}>{d.desvio === null ? '' : sinal(d.desvio)}</td>
                 <td className="texto">
