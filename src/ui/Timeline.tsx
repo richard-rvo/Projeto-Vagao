@@ -1,7 +1,7 @@
 import { useMarcas } from '../app/store'
-import { ESCOPO, FASES, MARCOS, META, SEMANAS, TURNOS, chapasDaFase, faixa, projecao } from '../dados/cronograma'
+import { ESCOPO, FASES, MARCOS, META, SEMANAS, chapasDaFase, faixa, projecao } from '../dados/cronograma'
 import { VAGOES, VAGAO_POR_ID } from '../dados/vagoes'
-import { diaUtilAnterior, diasUteis } from '../dominio/avanco'
+import { diasUteis } from '../dominio/avanco'
 import { hojeISO } from '../dominio/estado'
 import { progresso } from '../dominio/progresso'
 import { antecipacao, diaMes, pctBR, plural } from './formatos'
@@ -12,12 +12,6 @@ const FERIADOS = [
   { nome: 'Natal', inicio: '2026-12-24', fim: '2026-12-25' },
   { nome: 'Ano Novo', inicio: '2026-12-31', fim: '2027-01-01' },
 ]
-/** enquanto um vagão está em reparo, o outro opera */
-const OPERACAO = [
-  { vagaoId: 'vagao-01', inicio: '2026-12-14', fim: '2027-01-07' },
-  { vagaoId: 'vagao-02', inicio: '2027-01-08', fim: '2027-02-05' },
-]
-
 const posicao = (inicio: string, fim: string) => {
   const f = faixa(inicio, fim)
   return { left: `${f.esquerda}%`, width: `${f.largura}%` }
@@ -32,11 +26,6 @@ export function Timeline() {
     const projetadas = projecao(v.id, marcas[v.id], hoje)
     return FASES.filter(f => f.vagaoId === v.id).map((f, i) => [f.id, projetadas[i]])
   }))
-  // quem está em reparo muda a cada turno; o outro opera, até hoje no realizado
-  const operacao = TURNOS.map((t, i) => {
-    const fimTurno = TURNOS[i + 1] ? diaUtilAnterior(TURNOS[i + 1].desde) : hoje
-    return { vagao: VAGOES.find(v => v.id !== t.vagaoId)!, de: t.desde, ate: fimTurno < hoje ? fimTurno : hoje }
-  }).filter(o => o.de <= o.ate)
   return (
     <main className="timeline">
       <section>
@@ -79,20 +68,6 @@ export function Timeline() {
                 </div>
               )
             })}
-            <div className="linha operacao">
-              <span className="rotulo"><strong>Vagão em operação</strong></span>
-              <span className="trilha">
-                <Feriados />
-                {OPERACAO.map(o => (
-                  <span key={o.vagaoId} className="plan" data-vagao={o.vagaoId} style={posicao(o.inicio, o.fim)}>
-                    {VAGAO_POR_ID[o.vagaoId].nome}
-                  </span>
-                ))}
-                {operacao.map(o => (
-                  <span key={o.de} className="real op" data-vagao={o.vagao.id} style={posicao(o.de, o.ate)} title={`${o.vagao.nome} operando de ${diaMes(o.de)} a ${diaMes(o.ate)}`} />
-                ))}
-              </span>
-            </div>
           </div>
         </div>
         <p className="mu nota">
