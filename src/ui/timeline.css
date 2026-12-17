@@ -27,10 +27,13 @@
 /* barra estreita: a duração vai à esquerda, fora dela */
 .barra.curta .dias{position:absolute;right:calc(100% + 6px);color:var(--vg-ink)}
 /* real e projeção, sob a barra publicada */
-.trilha .real{position:absolute;top:56px;height:11px;border:1.5px solid var(--ink);border-radius:4px}
-.trilha .real i{display:block;height:100%;background:var(--ink)}
-.trilha .real span{position:absolute;top:100%;left:0;margin-top:3px;font-size:12px;font-weight:600;white-space:nowrap}
+.trilha .real,.trilha .proj{position:absolute;top:56px;height:11px;border-radius:4px}
+.trilha .real{background:var(--ink)}
+.trilha .real.op{background:var(--vg)}
+.trilha .proj{border:1.5px dashed var(--ink)}
+.trilha .exec{position:absolute;top:70px;font-size:12px;font-weight:600;white-space:nowrap}
 .operacao{margin-top:8px}
+.operacao .trilha{height:72px}
 
 .marcos{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
 .marcos li{display:grid;grid-template-rows:subgrid;grid-row:span 3;text-align:center;padding:0 4px}

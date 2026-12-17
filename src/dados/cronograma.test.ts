@@ -21,8 +21,8 @@ test('marcos de longo prazo dos dois vagões', () => {
   expect(MARCOS['vagao-02'].map(m => m.mes)).toEqual(['DEZ 26', 'FEV 27', 'MAR 27', 'AGO 27', 'SET 27'])
 })
 
-test('dias de reparo: só o Vagão 01, a partir de 16/12, sem fim de semana e feriado', () => {
-  expect(plano('vagao-01').dias.slice(0, 7)).toEqual(['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28'])
-  expect(plano('vagao-02').dias).toEqual([])
+test('turnos: o 01 só em 16/12; o 02 a partir de 17/12, sem fim de semana e feriado', () => {
+  expect(plano('vagao-01').dias).toEqual(['2026-12-16'])
+  expect(plano('vagao-02').dias.slice(0, 6)).toEqual(['2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28'])
   expect(plano('vagao-02').meta).toBe(12)
 })

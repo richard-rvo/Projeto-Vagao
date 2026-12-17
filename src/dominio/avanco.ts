@@ -11,9 +11,14 @@ export interface LinhaDiario { planejado: number | null; desvio: string }
 export interface Plano { ids: string[]; inicio: string; dias: string[]; meta: number }
 /** Pacote do cronograma publicado. */
 export interface Pacote { ids: string[]; inicio: string }
-/** Execução de um pacote: o que já começou e, para o resto, a projeção na meta. */
+/**
+ * Execução de um pacote: o realizado (de `inicio` a `realAte`) e, para o que falta, a projeção na
+ * meta (de `projDe` a `fim`). Sem nada a projetar, `fim` é o último dia realizado.
+ */
 export interface Projecao {
   inicio: string | null
+  realAte: string | null
+  projDe: string | null
   fim: string | null
   /** dias corridos que começou antes do publicado (negativo = depois) */
   antes: number | null
@@ -26,7 +31,7 @@ export interface LinhaDia {
   desvio: number | null
   texto: string
   /** % acumulado */
-  previstoPct: number | null
+  previstoPct: number
   realPct: number | null
 }
 
@@ -36,7 +41,7 @@ export interface Avanco {
   realPct: number
   previstoPct: number
   desvioChapas: number
-  situacao: 'em operação' | 'a iniciar' | 'adiantado' | 'no prazo' | 'atrasado'
+  situacao: 'a iniciar' | 'adiantado' | 'no prazo' | 'atrasado'
   inicio: string
   fim: string
   dias: LinhaDia[]
@@ -54,6 +59,15 @@ const diaUtil = (iso: string) => {
   return semana !== 0 && semana !== 6 && !FERIADOS.includes(iso.slice(5))
 }
 
+/** Último dia útil antes de `dia`. */
+export function diaUtilAnterior(dia: string): string {
+  const [a, m, d] = dia.split('-').map(Number)
+  for (let i = 1; ; i++) {
+    const anterior = new Date(Date.UTC(a, m - 1, d - i)).toISOString().slice(0, 10)
+    if (diaUtil(anterior)) return anterior
+  }
+}
+
 /** Dias úteis de `inicio` a `fim`, inclusive. */
 export function diasUteis(inicio: string, fim: string): string[] {
   const out: string[] = []
@@ -68,7 +82,6 @@ const somar = (mapa: Record<string, number>, ate: string) =>
 /**
  * Previsto × real. A meta enche os dias de reparo até acabarem as chapas, e não muda conforme o
  * real avança. Chapas concluídas antes do início são a partida. Concluída sem data conta hoje.
- * Sem nenhum dia de reparo o vagão está em operação: aparece só o realizado.
  */
 export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, marcas: Marcas, diario: Record<string, LinhaDiario>, hoje: string): Avanco {
   const total = ids.length
@@ -94,7 +107,6 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
   for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= desde) cota[dia] = l.planejado
 
   const comMeta = Object.keys(cota).sort()
-  const operando = !comMeta.length
   const inicio = comMeta[0] ?? desde
   const fim = comMeta.at(-1) ?? desde
   const previstoAte = (dia: string) => Math.min(total, dia < desde ? somar(realDia, dia) : partida.size + somar(cota, dia))
@@ -107,20 +119,18 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
       dia, previsto, real,
       desvio: previsto === null || real === null ? null : real - previsto,
       texto: diario[dia]?.desvio ?? '',
-      previstoPct: operando ? null : pct(previstoAte(dia), total),
+      previstoPct: pct(previstoAte(dia), total),
       realPct: dia > hoje ? null : pct(somar(realDia, dia), total),
     }
   })
 
-  const previsto = operando ? feitas : hoje < desde ? partida.size : previstoAte(hoje)
+  const previsto = hoje < desde ? partida.size : previstoAte(hoje)
   const desvioChapas = feitas - previsto
   return {
     total, feitas, desvioChapas, inicio, fim, dias: linhas,
     realPct: pct(feitas, total),
     previstoPct: pct(previsto, total),
-    situacao: operando ? 'em operação'
-      : hoje < inicio && !desvioChapas ? 'a iniciar'
-      : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
+    situacao: hoje < inicio && !desvioChapas ? 'a iniciar' : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
   }
 }
 
@@ -148,8 +158,11 @@ export function projetar(pacotes: Pacote[], { ids, dias, meta }: Plano, marcas: 
     }).sort()
     const faltam = p.ids.filter(id => !marcas[id] || !feita(marcas[id].status)).length
     const vagas = Array.from({ length: faltam }, proximo)
+    const realAte = datas.at(-1) ?? null
     const inicio = datas[0] ?? vagas[0] ?? null
-    const fim = faltam ? vagas.at(-1)! : datas.at(-1) ?? null
-    return { inicio, fim, antes: inicio ? Math.round((Date.parse(p.inicio) - Date.parse(inicio)) / DIA_MS) : null }
+    return {
+      inicio, realAte, projDe: vagas[0] ?? null, fim: faltam ? vagas.at(-1)! : realAte,
+      antes: inicio ? Math.round((Date.parse(p.inicio) - Date.parse(inicio)) / DIA_MS) : null,
+    }
   })
 }

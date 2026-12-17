@@ -3,7 +3,7 @@ import { SECOES } from '../dados/secoes'
 import { VAGAO_POR_ID, VAGOES, type Vagao } from '../dados/vagoes'
 import type { LinhaDiario, Marcas } from '../dominio/avanco'
 import { listarChapas } from '../dominio/chapas'
-import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, semEnviadas, type Dados, type Op } from '../dominio/dados'
+import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, opsDeData, semEnviadas, type Dados, type Op } from '../dominio/dados'
 import { comStatus, dataValida, hojeISO, registro } from '../dominio/estado'
 import { navegar, type EventoNav, type Nav } from '../dominio/navegacao'
 import type { Chapa, RegistroChapa, Secao, Status } from '../dominio/tipos'
@@ -16,7 +16,7 @@ const SECAO_POR_ID: Record<string, Secao> = Object.fromEntries(SECOES.map(s => [
 export const SECAO_DE: Record<string, Secao> = Object.fromEntries(CHAPAS.map(c => [c.id, SECAO_POR_ID[c.secaoId]]))
 export const CHAPA_POR_ID: Record<string, Chapa> = Object.fromEntries(CHAPAS.map(c => [c.id, c]))
 
-export type Pagina = 'report' | 'modelo' | 'timeline'
+export type Pagina = 'report' | 'modelo' | 'timeline' | 'registro'
 /** situação da gravação ('local' = sem planilha configurada) */
 export type Sync = 'local' | 'carregando' | 'ok' | 'salvando' | 'offline'
 const MAX_TEXTO = 500
@@ -25,6 +25,8 @@ export interface App {
   vagaoId: string
   pagina: Pagina
   dados: Dados
+  /** dia que as chapas marcadas recebem (hoje, ou o dia que está sendo lançado) */
+  diaRegistro: string
   nav: Nav
   selecionada: string | null
   hover: string | null
@@ -39,7 +41,10 @@ export interface App {
   definirStatus(id: string, s: Status): void
   definirData(id: string, d: string): void
   definirObs(id: string, obs: string): void
-  definirDia(dia: string, campo: Partial<LinhaDiario>): void
+  definirDia(dia: string, campo: Partial<LinhaDiario>, vagaoId?: string): void
+  definirDiaRegistro(dia: string): void
+  /** muda a data de conclusão de várias chapas de uma vez */
+  moverChapas(vagaoId: string, ids: string[], dia: string): void
   trocarVagao(id: string): void
   /** troca para o vagão e já aproxima a câmera dele */
   abrirVagao(id: string): void
@@ -80,12 +85,12 @@ function marcasAntigas(): Record<string, Marcas> {
 /* ---------- endereço: #/vagao-02/report (padrão), #/vagao-02/modelo (3D) ou #/timeline ---------- */
 function lerHash(): { vagaoId: string | null; pagina: Pagina } {
   const [, v, p] = (typeof location !== 'undefined' ? location.hash : '').split('/')
-  if (v === 'timeline') return { vagaoId: null, pagina: 'timeline' }
+  if (v === 'timeline' || v === 'registro') return { vagaoId: null, pagina: v }
   return { vagaoId: VAGAO_POR_ID[v] ? v : null, pagina: p === 'modelo' ? 'modelo' : 'report' }
 }
 function escreverHash(vagaoId: string, pagina: Pagina) {
   if (typeof history === 'undefined') return
-  const h = pagina === 'timeline' ? '#/timeline' : `#/${vagaoId}/${pagina}`
+  const h = pagina === 'timeline' || pagina === 'registro' ? `#/${pagina}` : `#/${vagaoId}/${pagina}`
   if (location.hash !== h) history.replaceState(null, '', h)
 }
 
@@ -109,6 +114,7 @@ export const useApp = create<App>((set, get) => {
     vagaoId: rota.vagaoId ?? VAGOES[1].id,
     pagina: rota.pagina,
     dados: lerDados() ?? aplicar(DADOS_VAZIOS, migracao(marcasAntigas(), DADOS_VAZIOS)),
+    diaRegistro: hojeISO(),
     nav: { nivel: 'geral', secaoId: null },
     selecionada: null,
     hover: null,
@@ -123,13 +129,17 @@ export const useApp = create<App>((set, get) => {
     selecionar: id => set({ selecionada: id }),
     setHover: id => { if (get().hover !== id) set({ hover: id }) },
     setHoverVagao: id => { if (get().hoverVagao !== id) set({ hoverVagao: id }) },
-    definirStatus: (id, s) => marcar(id, r => comStatus(r, s, hojeISO())),
+    definirStatus: (id, s) => marcar(id, r => comStatus(r, s, get().diaRegistro)),
     definirData: (id, data) => { if (dataValida(data)) marcar(id, r => ({ ...r, data })) },
     definirObs: (id, obs) => marcar(id, r => ({ ...r, obs: obs.slice(0, MAX_TEXTO) })),
-    definirDia: (dia, campo) => {
-      const { vagaoId: vagao, dados } = get()
+    definirDia: (dia, campo, vagao = get().vagaoId) => {
+      const { dados } = get()
       const linha: LinhaDiario = { ...(dados.diario[vagao]?.[dia] ?? { planejado: null, desvio: '' }), ...campo }
       registrar({ aba: 'Diario', vagao, dia, planejado: linha.planejado, desvio: linha.desvio.slice(0, MAX_TEXTO) })
+    },
+    definirDiaRegistro: dia => { if (dataValida(dia)) set({ diaRegistro: dia }) },
+    moverChapas: (vagao, ids, dia) => {
+      if (dataValida(dia)) opsDeData(vagao, get().dados.chapas[vagao] ?? {}, ids, dia).forEach(registrar)
     },
     trocarVagao: id => {
       if (id === get().vagaoId || !VAGAO_POR_ID[id]) return

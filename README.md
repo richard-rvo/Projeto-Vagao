@@ -33,11 +33,17 @@ No Report, o PDF (A4 paisagem) e o CSV ficam na barra à esquerda.
 - Chapas concluídas antes do início contam como partida no previsto e no real.
 - A fileira do fundo que fica sob a comporta está fora do escopo.
 
-## Meta e inversão das máquinas
+## Meta, inversão das máquinas e registro
 
-O cronograma publicado fica fixo. A meta é de 12 chapas por dia útil no vagão que está em reparo, e
-o início real de cada pacote sai das próprias chapas marcadas. Quando as máquinas se invertem,
-acrescente uma linha em `TURNOS`, em `src/dados/cronograma.ts` (e, para mudar a meta, `META`).
+O cronograma publicado é a linha de base e não muda. A meta é de 12 chapas por dia útil no vagão
+que está em reparo; o realizado e a projeção de cada pacote saem das chapas marcadas. Quando as
+máquinas se invertem, acrescente uma linha em `TURNOS`, em `src/dados/cronograma.ts` (e, para mudar
+a meta, `META`).
+
+A página **Chapas por dia** lista, para os dois vagões, as chapas reparadas em cada dia e o que
+houve (emergências etc.). Quem atualiza no dia seguinte escolhe **Ontem** (ou outro dia) no seletor
+"Chapas marcadas entram em", e as chapas marcadas no 3D recebem essa data. Na tabela, "Mudar a
+data" move todas as chapas de uma linha de uma vez.
 
 ## Dados
 

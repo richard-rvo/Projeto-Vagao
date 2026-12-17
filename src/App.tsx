@@ -9,7 +9,9 @@ import { CartaoHover, FichaChapa } from './ui/CartaoChapa'
 import { Etiquetas } from './ui/Etiquetas'
 import { baixarCsv } from './ui/exportar'
 import { BotaoMenu, Menu } from './ui/Menu'
+import { DiaRegistro } from './ui/DiaRegistro'
 import { Processo } from './ui/Processo'
+import { Registro } from './ui/Registro'
 import { Report } from './ui/report/Report'
 import { Timeline } from './ui/Timeline'
 import { ToggleVagao } from './ui/ToggleVagao'
@@ -53,6 +55,7 @@ function Modelo() {
       <Etiquetas />
       <div className="topo">
         <ToggleVagao comAmbos />
+        <DiaRegistro />
         {nav.nivel !== 'geral' && <button className="btn" onClick={() => enviar({ tipo: 'voltar' })}>Voltar</button>}
         {secao && <b className="secao-aberta">{secao.nome}</b>}
         <Processo />
@@ -75,7 +78,7 @@ export default function App() {
           <BotaoMenu icone="csv" nome="Exportar CSV" onClick={() => baixarCsv(useApp.getState().vagaoId)} />
         </>}
       </Menu>
-      {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : <Modelo />}
+      {pagina === 'report' ? <Report /> : pagina === 'timeline' ? <Timeline /> : pagina === 'registro' ? <Registro /> : <Modelo />}
       <Avisos />
     </div>
   )

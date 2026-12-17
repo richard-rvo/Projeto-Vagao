@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, semEnviadas, type Op } from './dados'
+import { DADOS_VAZIOS, aplicar, enfileirar, lerJson, lerRemoto, migracao, opsDeData, semEnviadas, type Op } from './dados'
 
 const op = (obs: string): Op => ({ aba: 'Chapas', vagao: 'vagao-02', chapa: 'FUNDO-01-L1-C01', status: 'concluida', data: '2026-12-16', obs })
 
@@ -51,4 +51,12 @@ test('valor digitado além do limite do script não trava o envio', () => {
   })
   expect(d.chapas['vagao-02']['FUNDO-01-L1-C01'].obs).toHaveLength(500)
   expect(d.diario['vagao-02']['2026-12-16']).toEqual({ planejado: null, desvio: 'y'.repeat(500) })
+})
+
+test('mudar a data de várias chapas mantém status e observação', () => {
+  const m = { A: { status: 'concluida', data: '2026-12-17', obs: 'ok' }, B: { status: 'concluida', data: '2026-12-17', obs: '' } } as const
+  expect(opsDeData('vagao-01', m, ['A', 'B'], '2026-12-16')).toEqual([
+    { aba: 'Chapas', vagao: 'vagao-01', chapa: 'A', status: 'concluida', data: '2026-12-16', obs: 'ok' },
+    { aba: 'Chapas', vagao: 'vagao-01', chapa: 'B', status: 'concluida', data: '2026-12-16', obs: '' },
+  ])
 })

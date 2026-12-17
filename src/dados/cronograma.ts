@@ -36,6 +36,7 @@ export const META = 12
  */
 export const TURNOS = [
   { desde: '2026-12-16', vagaoId: 'vagao-01' },
+  { desde: '2026-12-17', vagaoId: 'vagao-02' },
 ]
 
 const HORIZONTE = '2028-12-31'

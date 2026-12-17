@@ -42,6 +42,13 @@ input,textarea{font:inherit;color:var(--ink)}
 .menu [data-nome]:hover::after,.menu [data-nome]:focus-visible::after{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:reduce){.menu [data-nome]::after{transition:none}}
 
+.dia-registro{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--ln);border-radius:999px;background:#fff;font-size:13px;color:var(--mu)}
+.dia-registro button{min-height:34px;padding:0 12px;border:0;border-radius:999px;background:none;font-size:13px;font-weight:600;color:var(--mu)}
+.dia-registro button[aria-pressed=true]{background:var(--ink);color:#fff}
+.dia-registro input{min-height:34px;border:1px solid var(--ln);border-radius:6px;padding:0 6px;font-size:13px}
+/* lançando um dia que não é hoje: fica em destaque para não passar despercebido */
+.dia-registro.outro{border-color:var(--ye);background:#FFF3EC;color:var(--ye-ink)}
+.dia-registro.outro button[aria-pressed=true]{background:var(--ye-ink)}
 .toggle{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--ln);border-radius:999px;background:#fff}
 .toggle button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:none;font-size:14px;font-weight:600;color:var(--mu);white-space:nowrap}
 .toggle button:hover{color:var(--ink)}

@@ -60,3 +60,26 @@ test('outra aba salvou: esta recarrega em vez de sobrescrever', () => {
   window.dispatchEvent(new StorageEvent('storage', { key: 'reparo-vagao:dados', newValue: novo }))
   expect(st().dados.chapas['vagao-01']['COMPORTA-03-L1-C01'].status).toBe('concluida')
 })
+
+test('chapa marcada recebe o dia do registro, não o de hoje', () => {
+  st().trocarVagao('vagao-01')
+  st().definirDiaRegistro('2026-12-16')
+  st().definirStatus('FUNDO-01-L1-C01', 'concluida')
+  expect(st().dados.chapas['vagao-01']['FUNDO-01-L1-C01'].data).toBe('2026-12-16')
+  st().definirDiaRegistro('2026-12-17')
+  st().definirStatus('FUNDO-01-L1-C01', 'substituida')
+  expect(st().dados.chapas['vagao-01']['FUNDO-01-L1-C01'].data).toBe('2026-12-16')
+})
+
+test('mover chapas para outro dia e escrever no diário do vagão da linha', () => {
+  st().definirStatus('FUNDO-01-L1-C02', 'concluida')
+  st().moverChapas('vagao-01', ['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'], '2026-12-15')
+  expect(['FUNDO-01-L1-C01', 'FUNDO-01-L1-C02'].map(id => st().dados.chapas['vagao-01'][id].data)).toEqual(['2026-12-15', '2026-12-15'])
+  st().definirDia('2026-12-15', { desvio: 'Emergência' }, 'vagao-01')
+  expect(st().dados.diario['vagao-01']['2026-12-15'].desvio).toBe('Emergência')
+})
+
+test('endereço do registro', () => {
+  st().irPagina('registro')
+  expect(location.hash).toBe('#/registro')
+})

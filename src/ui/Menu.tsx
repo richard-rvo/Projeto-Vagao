@@ -6,11 +6,12 @@ const ICONES = {
   report: <path d="M4 4v16h16M7.5 15l3.5-4 3 2.5 4.5-6" />,
   modelo: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   timeline: <path d="M4 6h9M9 12h11M6 18h9" />,
+  registro: <path d="M5 5h14v15H5zM5 9.5h14M9 3v4m6-4v4M9.5 14.5l2 2 3.5-3.5" />,
   pdf: <path d="M13 3H6v18h12V8zm0 0v5h5M12 11v6m-2.5-2.5L12 17l2.5-2.5" />,
   csv: <path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9" />,
 }
 
-const PAGINAS: [Pagina, string][] = [['report', 'Report'], ['modelo', '3D'], ['timeline', 'Timeline']]
+const PAGINAS: [Pagina, string][] = [['report', 'Report'], ['modelo', '3D'], ['registro', 'Chapas por dia'], ['timeline', 'Timeline']]
 const SITUACAO: Record<Sync, string> = {
   carregando: 'Carregando…', ok: 'Salvo na planilha', salvando: 'Salvando…',
   offline: 'Sem conexão', local: 'Só neste navegador',
