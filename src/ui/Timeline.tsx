@@ -21,7 +21,7 @@ const Feriados = () => <>{FERIADOS.map(f => <i key={f.nome} className="feriado" 
 /** Uma amostra da barra em cada cor de vagão. */
 const Amostras = ({ classe }: { classe: string }) => <>{VAGOES.map(v => <i key={v.id} className={classe} data-vagao={v.id} />)}</>
 
-/** O quadro da contingência (fase 01): previsto, realizado e projeção de cada pacote. */
+/** O quadro da contingência (fase 01): previsto e realizado de cada pacote. */
 export function Contingencia() {
   const marcas: Record<string, ReturnType<typeof useMarcas>> = { 'vagao-01': useMarcas('vagao-01'), 'vagao-02': useMarcas('vagao-02') }
   const hoje = hojeISO()
@@ -42,10 +42,10 @@ export function Contingencia() {
           {FASES.map(f => {
             const dias = plural(diasUteis(f.inicio, f.fim).length, 'dia', 'dias')
             const curta = faixa(f.inicio, f.fim).largura < 15
-            const { inicio, realAte, projDe, fim } = exec[f.id]
+            const { inicio, realAte } = exec[f.id]
             const p = progresso(chapasDaFase(f), marcas[f.vagaoId])
             // o percentual fica à direita da barra de baixo; sem nada realizado, à direita do previsto
-            const ponta = (projDe && fim ? fim : realAte) ?? f.fim
+            const ponta = realAte ?? f.fim
             return (
               <div key={f.id} className="linha" data-vagao={f.vagaoId}>
                 <span className="rotulo"><span><b>{f.id}</b> <strong>{VAGAO_POR_ID[f.vagaoId].nome}</strong> – {f.nome}</span></span>
@@ -56,8 +56,7 @@ export function Contingencia() {
                     <span className="datas">{diaMes(f.inicio)}–{diaMes(f.fim)}</span>
                   </span>
                   {inicio && realAte && <span className="real" style={posicao(inicio, realAte)} />}
-                  {projDe && fim && <span className="proj" style={posicao(projDe, fim)} />}
-                  <span className={'pct' + (realAte || projDe ? '' : ' previsto')} style={{ left: `calc(${posicao(ponta, ponta).left} + ${posicao(ponta, ponta).width} + 6px)` }}>
+                  <span className={'pct' + (realAte ? '' : ' previsto')} style={{ left: `calc(${posicao(ponta, ponta).left} + ${posicao(ponta, ponta).width} + 6px)` }}>
                     {pctBR((p.concluidas / p.total) * 100)}
                   </span>
                 </span>
@@ -69,7 +68,6 @@ export function Contingencia() {
       <ul className="legenda" aria-label="Legenda">
         <li><Amostras classe="plan" /> Previsto (cronograma publicado)</li>
         <li><Amostras classe="real" /> Realizado</li>
-        <li><Amostras classe="proj" /> Projeção a {META} chapas por dia útil</li>
         <li><b>0,0%</b> Chapas do pacote já concluídas</li>
         <li><i className="feriado" /> Natal (24 e 25/12) e Ano Novo (31/12 e 01/01)</li>
       </ul>

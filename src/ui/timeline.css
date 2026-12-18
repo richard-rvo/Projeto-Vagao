@@ -24,13 +24,12 @@
 .barra .datas{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font-weight:500;color:var(--mu)}
 /* barra estreita: a duração vai à esquerda, fora dela */
 .barra.curta .dias{position:absolute;right:calc(100% + 6px);color:var(--vg-ink)}
-/* real e projeção, sob a barra publicada */
-.trilha .real,.trilha .proj{position:absolute;top:56px;height:11px;border-radius:4px}
+/* realizado, sob a barra publicada */
+.trilha .real{position:absolute;top:56px;height:11px;border-radius:4px}
 .trilha .real{background:var(--vg-ink)}
 .trilha .pct{position:absolute;top:55px;font:800 14px/1 Montserrat,sans-serif;color:var(--vg-ink)}
 /* sem nada realizado, fica ao lado da barra prevista */
 .trilha .pct.previsto{top:13px}
-.trilha .proj{border:1.5px dashed var(--vg-ink)}
 
 .marcos{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
 .marcos li{display:grid;grid-template-rows:subgrid;grid-row:span 3;text-align:center;padding:0 4px}
@@ -66,5 +65,4 @@
 .legenda i{display:inline-block;width:26px;height:10px;border-radius:3px}
 .legenda .plan{background:color-mix(in srgb,var(--vg) 28%,#fff)}
 .legenda .real{background:var(--vg-ink)}
-.legenda .proj{border:1.5px dashed var(--vg-ink)}
 .legenda .feriado{position:static;height:14px;width:20px;border:1px solid var(--ln)}
