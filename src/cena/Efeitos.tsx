@@ -36,6 +36,7 @@ const pontos = SECOES.map(s => {
 // nome de cada vagão, acima do centro dele (já na cena)
 const pontosVagoes = VAGOES.map(vg => ({ id: vg.id, p: new THREE.Vector3(0, CARRO.altura + 1.3, vg.z), doVagao: false }))
 const v = new THREE.Vector3()
+const sombra = new THREE.ShadowMaterial({ opacity: 0.16 })
 
 /** Escreve, a cada quadro, a posição na tela das etiquetas DOM (ui/Etiquetas.tsx). */
 export function ProjetarEtiquetas() {
@@ -73,13 +74,22 @@ export function Captura() {
     camera.position.copy(VISTA_GERAL.pos)
     if (controls) { controls.target.copy(VISTA_GERAL.alvo); controls.update() } else camera.lookAt(VISTA_GERAL.alvo)
     camera.updateMatrixWorld()
+    // a foto vai sobre o branco da folha: sem chão nem névoa, só a sombra dos vagões
+    const chao = scene.getObjectByName('chao') as THREE.Mesh | undefined
+    const material = chao?.material
+    const fog = scene.fog
+    if (chao) chao.material = sombra
+    scene.fog = null
     gl.render(scene, camera)
+    const img = gl.domElement.toDataURL('image/png')
+    if (chao && material) chao.material = material
+    scene.fog = fog
     const etiquetas: Record<string, { x: number; y: number }> = {}
     for (const { id, p } of pontosVagoes) {
       v.copy(p).project(camera)
       etiquetas[id] = { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }
     }
-    return { img: gl.domElement.toDataURL('image/png'), largura: size.width, altura: size.height, etiquetas }
+    return { img, largura: size.width, altura: size.height, etiquetas }
   }), [gl, scene, camera, controls, size])
   return null
 }

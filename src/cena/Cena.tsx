@@ -34,7 +34,7 @@ export function Cena() {
         shadow-mapSize={[2048, 2048]} shadow-camera-left={-16} shadow-camera-right={16}
         shadow-camera-top={16} shadow-camera-bottom={-16} />
       <directionalLight position={[-10, 6, -12]} intensity={1.2} color="#8fb2d6" />
-      <mesh rotation-x={-Math.PI / 2} position-y={-1.05} receiveShadow>
+      <mesh name="chao" rotation-x={-Math.PI / 2} position-y={-1.05} receiveShadow>
         <planeGeometry args={[140, 140]} />
         <meshStandardMaterial color="#d9d9d9" roughness={0.95} />
       </mesh>

@@ -1,18 +1,18 @@
 import type { CSSProperties } from 'react'
 import { useApp } from '../app/store'
 import type { Foto3D } from '../cena/captura'
-import { chapasDoReport } from '../dados/cronograma'
+import { FASES, chapasDoReport } from '../dados/cronograma'
 import { VAGOES } from '../dados/vagoes'
 import { hojeISO } from '../dominio/estado'
 import { progresso } from '../dominio/progresso'
 import logo from '../assets/arcelormittal.png'
-import { dataBR } from './formatos'
+import { dataBR, diaMes } from './formatos'
 import { Report } from './report/Report'
 import { Contingencia } from './Timeline'
 import './relatorio.css'
 
 /** Largura e altura úteis (px) da folha A4 paisagem com margem de 8 mm, menos o cabeçalho da capa. */
-const FOLHA = { largura: 1060, altura: 600 }
+const FOLHA = { largura: 1060, altura: 470 }
 
 /**
  * O PDF completo, só para a impressão: 3D com o avanço de cada vagão, timeline da contingência e o
@@ -42,6 +42,20 @@ export function Relatorio({ foto }: { foto: Foto3D | null }) {
               ))}
             </div>
           </div>
+          <ul className="pdf-numeros">
+            {VAGOES.map(v => {
+              const p = progresso(chapasDoReport(v.id), chapas[v.id] ?? {})
+              const fim = FASES.filter(f => f.vagaoId === v.id).map(f => f.fim).sort().at(-1)!
+              return (
+                <li key={v.id} data-vagao={v.id}>
+                  <span className="nome">{v.nome}</span>
+                  <b>{p.pct}%</b>
+                  <span className="barra"><i style={{ width: `${p.pct}%` }} /></span>
+                  <span className="mu">{p.concluidas} de {p.total} chapas · previsto até {diaMes(fim)}</span>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       )}
       <div className="pdf-pagina pdf-timeline">

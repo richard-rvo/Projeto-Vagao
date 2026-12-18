@@ -11,7 +11,18 @@
   .pdf-capa h1{margin:0;font:800 22px/1.15 Montserrat,sans-serif;color:var(--ye-ink)}
   .pdf-capa header p{margin:2px 0 0;font-size:11px}
   .pdf-capa .logo{height:38px;width:auto}
-  .pdf-quadro{position:relative;margin:0 auto;overflow:hidden;background:radial-gradient(120% 90% at 40% 30%,#fff 0%,#E9E9E9 75%)}
+  .pdf-quadro{position:relative;margin:0 auto;overflow:hidden}
+  /* os trilhos somem aos poucos nas bordas, em vez de serem cortados */
+  .pdf-quadro>img{-webkit-mask-image:radial-gradient(75% 70% at 50% 55%,#000 55%,transparent 100%);mask-image:radial-gradient(75% 70% at 50% 55%,#000 55%,transparent 100%)}
+  .pdf-numeros{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:14px 0 0;padding:16px 0 0;border-top:1px solid var(--ln);list-style:none}
+  .pdf-numeros [data-vagao=vagao-01]{--vg:var(--mg);--vg-ink:var(--mg)}
+  .pdf-numeros [data-vagao=vagao-02]{--vg:var(--ye);--vg-ink:var(--ye-ink)}
+  .pdf-numeros li{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:14px;row-gap:6px}
+  .pdf-numeros .nome{grid-column:1/-1;font:700 13px/1 Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--vg-ink)}
+  .pdf-numeros b{font:800 44px/1 Montserrat,sans-serif;color:var(--vg-ink)}
+  .pdf-numeros .barra{align-self:center;height:10px;border-radius:5px;background:color-mix(in srgb,var(--vg) 22%,#fff);overflow:hidden}
+  .pdf-numeros .barra i{display:block;height:100%;background:var(--vg-ink)}
+  .pdf-numeros .mu{grid-column:1/-1;font-size:12px}
   .pdf-quadro>img{display:block;width:100%;height:100%}
   .pdf-quadro .tags{position:absolute;inset:0}
   .pdf-tudo .tag{transition:none}
