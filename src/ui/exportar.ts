@@ -1,5 +1,5 @@
 import { SECAO_DE, useApp } from '../app/store'
-import { chapasDoReport, plano } from '../dados/cronograma'
+import { chapasDoReport, pacotes, plano } from '../dados/cronograma'
 import { VAGAO_POR_ID } from '../dados/vagoes'
 import { montarAvanco, type Avanco, type Marcas } from '../dominio/avanco'
 import { hojeISO, registro } from '../dominio/estado'
@@ -20,7 +20,7 @@ export function csv(linhas: (string | number)[][]): string {
 export function linhasCsv(nome: string, a: Avanco, chapas: Chapa[], m: Marcas): (string | number)[][] {
   return [
     ['Report', nome], ['Emitido em', dataBR(hojeISO())], ['Situação', a.situacao],
-    ['Avanço real', pctBR(a.realPct)], ['Previsto', pctBR(a.previstoPct)], ['Desvio (chapas)', a.desvioChapas],
+    ['Avanço real', pctBR(a.realPct)], ['Previsto', pctBR(a.previstoPct)], ['Desvio', pctBR(a.desvioPct)], ['Desvio (chapas)', a.desvioChapas],
     ['Chapas concluídas', a.feitas], ['Total', a.total],
     [],
     ['Dia', 'Previsto', 'Real', 'Desvio', 'Desvios'],
@@ -39,7 +39,7 @@ export function baixarCsv(vagaoId: string) {
   const { dados } = useApp.getState()
   const marcas = dados.chapas[vagaoId] ?? {}
   const hoje = hojeISO()
-  const a = montarAvanco(plano(vagaoId), marcas, dados.diario[vagaoId] ?? {}, hoje)
+  const a = montarAvanco(plano(vagaoId), pacotes(vagaoId), marcas, dados.diario[vagaoId] ?? {}, hoje)
   const texto = csv(linhasCsv(VAGAO_POR_ID[vagaoId].nome, a, chapasDoReport(vagaoId), marcas))
   const url = URL.createObjectURL(new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')

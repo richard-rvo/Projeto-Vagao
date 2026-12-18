@@ -20,7 +20,7 @@ export function Report({ vagaoId }: { vagaoId?: string }) {
   const marcas = useMarcas(vagao.id)
   const diario = useApp(s => s.dados.diario[vagao.id]) ?? SEM_DIARIO
   const hoje = hojeISO()
-  const a = useMemo(() => montarAvanco(plano(vagao.id), marcas, diario, hoje), [vagao.id, marcas, diario, hoje])
+  const a = useMemo(() => montarAvanco(plano(vagao.id), pacotes(vagao.id), marcas, diario, hoje), [vagao.id, marcas, diario, hoje])
   const base = useMemo(() => linhaPublicada(pacotes(vagao.id)), [vagao.id])
   return (
     <main className="report" data-vagao={vagao.id}>
@@ -37,7 +37,7 @@ export function Report({ vagaoId }: { vagaoId?: string }) {
         <div className={'situacao ' + a.situacao.replaceAll(' ', '-')}><dt>Situação</dt><dd>{a.situacao}</dd></div>
         <div><dt>Avanço</dt><dd>{pctBR(a.realPct)}<small>{a.feitas} de {a.total} chapas</small></dd></div>
         <div><dt>Previsto</dt><dd>{pctBR(a.previstoPct)}<small>até hoje</small></dd></div>
-        <div><dt>Desvio</dt><dd className={a.desvioChapas < 0 ? 'negativo' : ''}>{sinal(a.desvioChapas)}<small>chapas</small></dd></div>
+        <div><dt>Desvio</dt><dd className={a.desvioPct < 0 ? 'negativo' : ''}>{a.desvioPct > 0 ? '+' : a.desvioPct < 0 ? '−' : ''}{pctBR(Math.abs(a.desvioPct))}<small>{sinal(a.desvioChapas)} chapas</small></dd></div>
       </dl>
 
       <TimelineAvanco vagaoId={vagao.id} hoje={hoje} />

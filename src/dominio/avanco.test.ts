@@ -13,50 +13,37 @@ const v01 = plano('vagao-01')
 const corrido: Plano = { ...v01, dias: diasUteis('2026-12-16', '2028-12-31') }
 const v02 = plano('vagao-02')
 
-test('a meta enche os dias úteis até acabarem as chapas', () => {
-  const r = montarAvanco(corrido, {}, {}, '2026-12-16')
-  expect(r).toMatchObject({ total: 323, feitas: 0, previstoPct: 3.7, desvioChapas: -12, situacao: 'atrasado', inicio: '2026-12-16', fim: '2027-01-27' })
-  expect(r.dias.map(d => d.previsto)).toEqual([...Array(26).fill(12), 11])
+const p01 = pacotes('vagao-01')
+const p02 = pacotes('vagao-02')
+
+test('previsto segue o cronograma publicado: Vagão 01 só começa em janeiro', () => {
+  const marcas = Object.fromEntries(v01.ids.slice(0, 36).map(id => [id, feita('2026-12-16')]))
+  const r = montarAvanco(v01, p01, marcas, {}, '2026-12-18')
+  expect(r).toMatchObject({ total: 323, feitas: 36, previstoPct: 0, realPct: 11.1, desvioPct: 11.1, desvioChapas: 36, situacao: 'adiantado', inicio: '2027-01-08', fim: '2027-02-05' })
+  expect(r.dias.at(-1)!.previstoPct).toBe(100)
+  expect(r.dias.find(d => d.dia === '2026-12-16')).toMatchObject({ previsto: null, real: 36 })
+})
+
+test('Vagão 02: previsto do P0 até hoje e desvio em pontos percentuais', () => {
+  const r = montarAvanco(v02, p02, trintaEDuas, {}, '2026-12-17')
+  const base = linhaPublicada(p02).find(p => p.dia === '2026-12-17')!.chapas
+  expect(r.previstoPct).toBe(Math.round((base / 176) * 1000) / 10)
+  expect(r.desvioPct).toBe(Math.round((18.2 - r.previstoPct) * 10) / 10)
   expect(r.dias.at(-1)!.previstoPct).toBe(100)
 })
 
-test('Vagão 02 volta em 17/12: 144 em 12 dias e o histórico sem previsto', () => {
-  const r = montarAvanco(v02, trintaEDuas, {}, '2026-12-17')
-  expect(r).toMatchObject({ total: 176, feitas: 32, realPct: 18.2, desvioChapas: -12, situacao: 'atrasado', inicio: '2026-12-17', fim: '2027-01-07' })
-  expect(r.dias.filter(d => d.previsto !== null)).toHaveLength(12)
-  expect(r.dias.find(d => d.dia === '2026-12-07')).toMatchObject({ previsto: null, real: 9, desvio: null })
-  expect(r.dias.at(-1)!.previstoPct).toBe(100)
-})
-
-test('Vagão 01 parado depois de 16/12: fez 16 contra 12 e fica adiantado', () => {
-  const marcas = Object.fromEntries(v01.ids.slice(0, 16).map(id => [id, feita('2026-12-16')]))
-  const r = montarAvanco(v01, marcas, {}, '2026-12-17')
-  expect(r).toMatchObject({ feitas: 16, desvioChapas: 4, situacao: 'adiantado', fim: '2026-12-16' })
-  expect(r.dias.find(d => d.dia === '2026-12-16')).toMatchObject({ previsto: 12, real: 16, desvio: 4 })
-})
-
-test('planejado do diário substitui a cota e o texto aparece', () => {
-  const r = montarAvanco(corrido, {}, { '2026-12-16': { planejado: 0, desvio: 'Chuva' } }, '2026-12-16')
+test('planejado do diário substitui o do dia e o texto aparece', () => {
+  const r = montarAvanco(v01, p01, {}, { '2027-01-08': { planejado: 0, desvio: 'Chuva' } }, '2027-01-08')
   expect(r.previstoPct).toBe(0)
-  expect(r.dias[0]).toMatchObject({ previsto: 0, texto: 'Chuva' })
+  expect(r.dias.find(d => d.dia === '2027-01-08')).toMatchObject({ previsto: 0, texto: 'Chuva' })
 })
 
-test('planejado de um dia fora do reparo (ou passado) entra no previsto e o resto se reorganiza', () => {
-  const r = montarAvanco(v02, trintaEDuas, { '2026-12-16': { planejado: 12, desvio: '' } }, '2026-12-17')
-  const previsto = r.dias.map(d => d.previsto ?? 0)
-  expect(r.dias.find(d => d.dia === '2026-12-16')!.previsto).toBe(12)
-  expect(previsto.reduce((a, b) => a + b, 0)).toBe(144)
-  expect(r.fim).toBe('2027-01-06')
-  expect(r.dias.at(-1)!.previstoPct).toBe(100)
-})
-
-test('chapa feita antes do início sai da meta', () => {
-  const r = montarAvanco(corrido, { [v01.ids[0]]: feita('2026-12-15') }, {}, '2026-12-16')
-  expect(r.dias.reduce((n, d) => n + (d.previsto ?? 0), 0)).toBe(322)
+test('antes do publicado e sem nada feito: a iniciar', () => {
+  expect(montarAvanco(v01, p01, {}, {}, '2026-12-18')).toMatchObject({ situacao: 'a iniciar', previstoPct: 0, desvioPct: 0 })
 })
 
 test('concluída sem data conta hoje', () => {
-  const r = montarAvanco(corrido, { [v01.ids[0]]: feita(null) }, {}, '2026-12-16')
+  const r = montarAvanco(v01, p01, { [v01.ids[0]]: feita(null) }, {}, '2026-12-16')
   expect(r.feitas).toBe(1)
   expect(r.dias.find(d => d.dia === '2026-12-16')!.real).toBe(1)
 })

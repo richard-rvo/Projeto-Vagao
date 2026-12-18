@@ -41,6 +41,8 @@ export interface Avanco {
   realPct: number
   previstoPct: number
   desvioChapas: number
+  /** real − previsto, em pontos percentuais do total */
+  desvioPct: number
   situacao: 'a iniciar' | 'adiantado' | 'no prazo' | 'atrasado'
   inicio: string
   fim: string
@@ -80,13 +82,14 @@ const somar = (mapa: Record<string, number>, ate: string) =>
   Object.entries(mapa).reduce((n, [dia, v]) => (dia <= ate ? n + v : n), 0)
 
 /**
- * Previsto × real. A meta enche os dias de reparo até acabarem as chapas, e não muda conforme o
- * real avança. Chapas concluídas antes do início são a partida. Concluída sem data conta hoje.
+ * Previsto × real. O previsto é o cronograma publicado (cada pacote reparte as chapas por igual nos
+ * dias úteis dele); o planejado ajustado à mão no diário substitui o do dia. Chapa feita antes do
+ * publicado é avanço. Concluída sem data conta hoje. O desvio é o real menos o previsto, em pontos
+ * percentuais do total.
  */
-export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, marcas: Marcas, diario: Record<string, LinhaDiario>, hoje: string): Avanco {
+export function montarAvanco({ ids, inicio: desde }: Plano, pacotes: Pacote[], marcas: Marcas, diario: Record<string, LinhaDiario>, hoje: string): Avanco {
   const total = ids.length
   const realDia: Record<string, number> = {}
-  const partida = new Set<string>()
   let feitas = 0
   for (const id of ids) {
     const r = marcas[id]
@@ -94,24 +97,17 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
     const dia = r.data ?? hoje
     realDia[dia] = (realDia[dia] ?? 0) + 1
     feitas++
-    if (r.data && r.data < desde) partida.add(id)
   }
 
   const cota: Record<string, number> = {}
-  let resta = total - partida.size
-  // o que foi ajustado à mão (até em dia passado ou fora do reparo) sai do total; a meta preenche o resto
-  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null && dia >= desde) { cota[dia] = l.planejado; resta -= l.planejado }
-  for (const dia of reparo) {
-    if (resta <= 0) break
-    if (dia in cota) continue
-    cota[dia] = Math.min(meta, resta)
-    resta -= cota[dia]
-  }
+  const base = linhaPublicada(pacotes)
+  base.slice(1).forEach((p, i) => { cota[p.dia] = p.chapas - base[i].chapas })
+  for (const [dia, l] of Object.entries(diario)) if (l.planejado !== null) cota[dia] = l.planejado
 
   const comMeta = Object.keys(cota).sort()
-  const inicio = comMeta[0] ?? desde
-  const fim = comMeta.at(-1) ?? desde
-  const previstoAte = (dia: string) => Math.min(total, dia < desde ? somar(realDia, dia) : partida.size + somar(cota, dia))
+  const inicio = comMeta[0] ?? hoje
+  const fim = comMeta.at(-1) ?? hoje
+  const previstoAte = (dia: string) => Math.min(total, somar(cota, dia))
 
   const dias = [...new Set([...comMeta, ...Object.keys(realDia), ...Object.keys(diario), ...diasUteis(desde, hoje)])].sort()
   const linhas: LinhaDia[] = dias.map(dia => {
@@ -126,13 +122,14 @@ export function montarAvanco({ ids, inicio: desde, dias: reparo, meta }: Plano, 
     }
   })
 
-  const previsto = hoje < desde ? partida.size : previstoAte(hoje)
+  const previsto = previstoAte(hoje)
   const desvioChapas = feitas - previsto
+  const realPct = pct(feitas, total)
+  const previstoPct = pct(previsto, total)
   return {
-    total, feitas, desvioChapas, inicio, fim, dias: linhas,
-    realPct: pct(feitas, total),
-    previstoPct: pct(previsto, total),
-    situacao: hoje < inicio && !desvioChapas ? 'a iniciar' : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
+    total, feitas, desvioChapas, inicio, fim, dias: linhas, realPct, previstoPct,
+    desvioPct: Math.round((realPct - previstoPct) * 10) / 10,
+    situacao: hoje < inicio && !feitas ? 'a iniciar' : desvioChapas > 0 ? 'adiantado' : desvioChapas < 0 ? 'atrasado' : 'no prazo',
   }
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { chapasDoReport, plano } from '../dados/cronograma'
+import { chapasDoReport, pacotes, plano } from '../dados/cronograma'
 import { montarAvanco } from '../dominio/avanco'
 import { csv, linhasCsv } from './exportar'
 
@@ -12,8 +12,8 @@ test('csv não deixa texto da planilha virar fórmula no Excel', () => {
 })
 
 test('csv do report traz o diário com o desvio', () => {
-  const a = montarAvanco(plano('vagao-01'), {}, { '2026-12-16': { planejado: null, desvio: 'Chuva' } }, '2026-12-16')
+  const a = montarAvanco(plano('vagao-01'), pacotes('vagao-01'), {}, { '2026-12-16': { planejado: null, desvio: 'Chuva' } }, '2026-12-16')
   const l = linhasCsv('Vagão 02', a, chapasDoReport('vagao-02'), {})
   expect(l).toContainEqual(['Dia', 'Previsto', 'Real', 'Desvio', 'Desvios'])
-  expect(l).toContainEqual(['16/12/2026', 12, 0, -12, 'Chuva'])
+  expect(l).toContainEqual(['16/12/2026', '', 0, '', 'Chuva'])
 })
