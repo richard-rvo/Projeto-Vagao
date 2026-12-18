@@ -24,7 +24,7 @@ export function linhasCsv(nome: string, a: Avanco, chapas: Chapa[], m: Marcas): 
     ['Chapas concluídas', a.feitas], ['Total', a.total],
     [],
     ['Dia', 'Previsto', 'Real', 'Desvio', 'Desvios'],
-    ...a.dias.map(d => [dataBR(d.dia), d.previsto ?? '', d.real ?? '', d.desvio ?? '', d.texto]),
+    ...a.dias.filter(d => d.real !== null || d.texto).map(d => [dataBR(d.dia), d.previsto ?? '', d.real ?? '', d.desvio ?? '', d.texto]),
     [],
     ['Chapa', 'Seção', 'Status', 'Data', 'Observação'],
     ...chapas.map(c => {

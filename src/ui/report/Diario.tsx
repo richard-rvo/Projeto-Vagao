@@ -31,7 +31,7 @@ export function Diario({ vagaoId, dias, hoje }: { vagaoId: string; dias: LinhaDi
           <thead><tr><th>Dia</th><th>Previsto</th><th>Real</th><th>Desvio</th><th className="texto">Desvios</th></tr></thead>
           <tbody>
             {dias.map(d => (
-              <tr key={d.dia} className={d.dia === hoje ? 'hoje' : d.dia > hoje ? 'futuro' : ''}>
+              <tr key={d.dia} className={d.dia === hoje ? 'hoje' : d.dia > hoje ? (d.texto ? 'futuro' : 'futuro vazio') : ''}>
                 <td>{diaMes(d.dia)}</td>
                 <td><input type="number" min={0} max={1000} key={d.previsto} defaultValue={d.previsto ?? ''} placeholder="—" aria-label={`Previsto em ${diaMes(d.dia)}`} {...trava} onBlur={previsto(d)} /></td>
                 <td>{d.real ?? ''}</td>

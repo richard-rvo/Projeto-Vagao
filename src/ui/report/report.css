@@ -161,6 +161,8 @@
   .report .legenda .cor{width:8px;height:8px}
   .report .curva+.legenda,.report .mapa .legenda{border-top:0}
 
+  /* no PDF, dia futuro sem anotação não traz informação */
+  .diario tr.vazio{display:none}
   .curva.tela{display:none}
   .curva.papel{display:block}
 
