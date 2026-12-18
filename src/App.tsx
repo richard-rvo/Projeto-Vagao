@@ -52,8 +52,11 @@ function imprimir(nome: string, depois?: () => void) {
   window.print()
 }
 
+/** Nome do arquivo: o dia do report, ex. "Dia 18 - OPR - Reparo do Vagão". */
+const nomePdf = () => `Dia ${hojeISO().slice(8, 10)} - OPR - Reparo do Vagão`
+
 /** A página aberta, numa folha A4 (ver report.css). */
-const exportarPagina = () => imprimir(`Contingência ${useApp.getState().vagaoId} ${hojeISO()}`)
+const exportarPagina = () => imprimir(nomePdf())
 
 /** Abre o 3D com os dois vagões, fotografa e volta para onde o usuário estava. */
 async function fotoDosVagoes(): Promise<Foto3D | null> {
@@ -113,7 +116,7 @@ export default function App() {
     useApp.setState({ aviso: foto ? null : 'Não deu para fotografar o 3D: o PDF sai sem a primeira folha.' })
     setRelatorio({ foto })
     await depoisDeDesenhar()
-    if (!simular) imprimir(`Contingência ${hojeISO()}`, () => setRelatorio(null))
+    if (!simular) imprimir(nomePdf(), () => setRelatorio(null))
   }
   const escolher = async (tudo: boolean) => {
     setEscolhendo(false)
@@ -122,7 +125,7 @@ export default function App() {
     // fora do report: abre o report do vagão aberto, imprime e volta
     useApp.getState().irPagina('report')
     await depoisDeDesenhar()
-    imprimir(`Contingência ${useApp.getState().vagaoId} ${hojeISO()}`, () => useApp.getState().irPagina(pagina))
+    imprimir(nomePdf(), () => useApp.getState().irPagina(pagina))
   }
   // só no desenvolvimento: ?pdf=tudo monta o relatório sem imprimir, para conferir a folha
   useEffect(() => {
