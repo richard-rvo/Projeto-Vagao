@@ -1,16 +1,16 @@
 import { useMarcas } from '../../app/store'
-import { FASES, META, chapasDaFase, projecao } from '../../dados/cronograma'
+import { FASES, chapasDaFase, projecao } from '../../dados/cronograma'
 import { progresso } from '../../dominio/progresso'
 import { diaMes, pctBR } from '../formatos'
 
 const DIA = 86_400_000
 
-/** Por pacote: o previsto (linha de base) e, embaixo, o realizado e a projeção do que falta. */
+/** Por pacote: o previsto (linha de base) e, embaixo, o realizado. */
 export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: string }) {
   const marcas = useMarcas(vagaoId)
   const fases = FASES.filter(f => f.vagaoId === vagaoId)
   const linhas = projecao(vagaoId, marcas, hoje).map((p, i) => ({ fase: fases[i], ...p }))
-  const datas = [...fases.flatMap(f => [f.inicio, f.fim]), ...linhas.flatMap(l => [l.inicio, l.realAte, l.fim].filter(d => d !== null))].sort()
+  const datas = [...fases.flatMap(f => [f.inicio, f.fim]), ...linhas.flatMap(l => [l.inicio, l.realAte].filter(d => d !== null))].sort()
   const inicio = datas[0]
   const total = Date.parse(datas.at(-1)!) - Date.parse(inicio) + DIA
   const pct = (ms: number) => `${(ms / total) * 100}%`
@@ -30,9 +30,9 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
           <span />
           <span className="escala">{marcadores.map(m => <span key={m.dia} style={{ left: m.esq }}>{diaMes(m.dia)}</span>)}</span>
         </li>
-        {linhas.map(({ fase: f, inicio: real, realAte, projDe, fim }) => {
+        {linhas.map(({ fase: f, inicio: real, realAte }) => {
           const p = progresso(chapasDaFase(f), marcas)
-          const ponta = (projDe && fim ? fim : realAte) ?? f.fim
+          const ponta = realAte ?? f.fim
           return (
             <li key={f.id}>
               <span className="fase">
@@ -44,8 +44,7 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
                 {marcaHoje && <i className="hoje" style={{ left: marcaHoje }} title="Hoje" />}
                 <span className="publicado" style={trecho(f.inicio, f.fim)} />
                 {real && realAte && <span className="real" style={trecho(real, realAte)} />}
-                {projDe && fim && <span className="proj" style={trecho(projDe, fim)} />}
-                <span className={'feito' + (realAte || projDe ? '' : ' previsto')} style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>
+                <span className={'feito' + (realAte ? '' : ' previsto')} style={{ left: `calc(${trecho(ponta, ponta).left} + ${trecho(ponta, ponta).width} + 6px)` }}>{pctBR((p.concluidas / p.total) * 100)}</span>
               </span>
             </li>
           )
@@ -54,7 +53,6 @@ export function TimelineAvanco({ vagaoId, hoje }: { vagaoId: string; hoje: strin
       <ul className="legenda" aria-label="Legenda">
         <li><i className="publicado" /> Previsto (cronograma publicado)</li>
         <li><i className="real" /> Realizado</li>
-        <li><i className="proj" /> Projeção a {META} chapas por dia útil</li>
       </ul>
     </section>
   )
